@@ -153,14 +153,14 @@ CREATE TABLE IF NOT EXISTS message_reactions (
 -- ====================================================================
 -- DỮ LIỆU MẪU BAN ĐẦU (SEED DATA)
 -- Mật khẩu mặc định của tất cả tài khoản mẫu là: password123
--- BCrypt hash của 'password123': $2a$10$eACCYoNOHEqgkml8rk3Cvu.n/9r2R3B8ZgKkVzQx30j7u60mU7jZ2
+-- BCrypt hash của 'password123': $2a$10$wnVgTavsI4xKgsr.hrCkF.skoELK8npYTbWhJATpTksHve65OYHj2
 -- ====================================================================
 
 -- Thêm 1 Admin và 2 User mẫu
 INSERT INTO users (id, username, password, full_name, avatar_url, role, status) VALUES
-(1, 'admin', '$2a$10$eACCYoNOHEqgkml8rk3Cvu.n/9r2R3B8ZgKkVzQx30j7u60mU7jZ2', 'Administrator', 'https://api.dicebear.com/7.x/bottts/svg?seed=admin', 'ROLE_ADMIN', 'ACTIVE'),
-(2, 'sinhvien1', '$2a$10$eACCYoNOHEqgkml8rk3Cvu.n/9r2R3B8ZgKkVzQx30j7u60mU7jZ2', 'Nguyễn Văn A (Dev 1)', 'https://api.dicebear.com/7.x/avataaars/svg?seed=sinhvien1', 'ROLE_USER', 'ACTIVE'),
-(3, 'sinhvien2', '$2a$10$eACCYoNOHEqgkml8rk3Cvu.n/9r2R3B8ZgKkVzQx30j7u60mU7jZ2', 'Trần Thị B (Dev 2)', 'https://api.dicebear.com/7.x/avataaars/svg?seed=sinhvien2', 'ROLE_USER', 'ACTIVE')
+(1, 'admin', '$2a$10$wnVgTavsI4xKgsr.hrCkF.skoELK8npYTbWhJATpTksHve65OYHj2', 'Administrator', 'https://api.dicebear.com/7.x/bottts/svg?seed=admin', 'ROLE_ADMIN', 'ACTIVE'),
+(2, 'sinhvien1', '$2a$10$wnVgTavsI4xKgsr.hrCkF.skoELK8npYTbWhJATpTksHve65OYHj2', 'Nguyễn Văn A (Dev 1)', 'https://api.dicebear.com/7.x/avataaars/svg?seed=sinhvien1', 'ROLE_USER', 'ACTIVE'),
+(3, 'sinhvien2', '$2a$10$wnVgTavsI4xKgsr.hrCkF.skoELK8npYTbWhJATpTksHve65OYHj2', 'Trần Thị B (Dev 2)', 'https://api.dicebear.com/7.x/avataaars/svg?seed=sinhvien2', 'ROLE_USER', 'ACTIVE')
 ON DUPLICATE KEY UPDATE id=id;
 
 -- Thêm 1 phòng chat 1-1 giữa SV1 và SV2

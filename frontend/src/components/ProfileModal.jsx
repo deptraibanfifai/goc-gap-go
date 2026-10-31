@@ -26,8 +26,14 @@ export default function ProfileModal({ onClose }) {
     const selected = event.target.files?.[0];
     event.target.value = '';
     if (!selected) return;
-    if (!['image/png', 'image/jpeg'].includes(selected.type) || selected.size > 20 * 1024 * 1024) {
-      setError('Chọn ảnh PNG hoặc JPEG, tối đa 20 MB.'); return;
+    if (
+      !["image/png", "image/jpeg", "image/webp", "image/jpg"].includes(
+        selected.type,
+      ) ||
+      selected.size > 20 * 1024 * 1024
+    ) {
+      setError("Tối đa 20 MB.");
+      return;
     }
     setFile(selected); setError(''); setFeedback('');
   };

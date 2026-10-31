@@ -35,6 +35,10 @@ npm run dev
 
 Mở <http://localhost:5174>. Backend ở `localhost:8081`. Các tệp bài viết và avatar nằm trong `backend/uploads`, không được lưu trong Git. Để sử dụng cùng ảnh trên máy khác, sao chép thư mục đó cùng với dữ liệu MySQL.
 
+Nếu đã nạp `database/init.sql` từ bản phát hành đầu và ba tài khoản demo báo `Bad credentials`, chạy đúng một lần `database/migrations/20261031_fix_demo_password.sql` trong MySQL. Script chỉ sửa hash mẫu bị lỗi; mật khẩu demo sau khi sửa là `password123`.
+
+Đăng nhập Google cần cùng một Web OAuth Client ID ở `GOOGLE_CLIENT_ID` trong môi trường backend và `VITE_GOOGLE_CLIENT_ID` trong file `frontend/.env`. Thêm `http://localhost:5174` vào Authorized JavaScript origins trong Google Cloud Console, rồi khởi động lại Vite. Thông báo `401 invalid_client / The OAuth client was not found` từ Google nghĩa là Client ID không tồn tại hoặc không đúng loại, cần tạo hoặc chép lại Web application Client ID.
+
 ## Dữ liệu và tích hợp
 
 Dự án mới dùng `goc_gap_go_db` và cổng riêng, vì vậy việc thử nghiệm không thay đổi dữ liệu hoặc quy trình chạy của Smart Messenger cũ. Nếu cần mang tài khoản và tin nhắn cũ sang, hãy sao lưu và lập kế hoạch chuyển dữ liệu riêng; mã nguồn không tự di chuyển dữ liệu.

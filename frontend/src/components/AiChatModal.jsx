@@ -4,7 +4,7 @@ import api from '../services/api';
 import { Bot, Send, X, Sparkles, RotateCcw } from 'lucide-react';
 import './AiChatStyles.css';
 
-const welcome = 'Xin chào! Tôi là Trợ lý AI tích hợp trong Smart Messenger. Bạn muốn hỏi điều gì hôm nay?';
+const welcome = 'Xin chào! Bạn muốn làm gì?';
 
 export default function AiChatModal({ onClose }) {
   const [prompt, setPrompt] = useState('');

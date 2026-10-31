@@ -137,7 +137,7 @@ export default function RegisterPage() {
           <button type="button" onClick={() => { setStep('details'); setCode(''); }} className="text-xs text-sky-700 hover:underline">Sửa thông tin hoặc gửi lại mã</button>
         </form>}
 
-        <div className="mt-5 text-center text-xs text-slate-500">Hoặc tiếp tục với Google</div>
+        <div className="mt-5 text-center text-xs text-slate-500">Google</div>
         <div className="mt-3"><GoogleSignIn onCredential={handleGoogle} disabled={loading} /></div>
 
         {/* Link to Login */}
