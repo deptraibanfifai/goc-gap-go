@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MessageCircle, UserPlus, Check, X, LogOut, Search, UserRound, ShieldBan, Home, UsersRound, Heart, Settings2, Moon, Sun, ChevronDown } from 'lucide-react';
+import { MessageCircle, UserPlus, Check, X, LogOut, Search, ShieldBan, Home, UsersRound, Heart, Settings2, Moon, Sun, ChevronDown } from 'lucide-react';
 import CommunityFeed from '../components/CommunityFeed';
 import SocialProfile from '../components/SocialProfile';
 import { useAuth } from '../context/AuthContext';

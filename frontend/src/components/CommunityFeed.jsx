@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Heart, MessageCircle, PenLine, Send, Trash2, Sparkles, ImagePlus, Film, X } from 'lucide-react';
+import { Heart, MessageCircle, PenLine, Send, Trash2, Sparkles, ImagePlus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 
