@@ -69,9 +69,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                                 Long id = Long.valueOf(destination.substring("/topic/conversation/".length()));
                                 if (!members.existsByConversationIdAndUserId(id, user.getId())) throw new NumberFormatException();
                             } catch (NumberFormatException ex) { throw new ResponseStatusException(HttpStatus.FORBIDDEN); }
+                        } else if (destination.startsWith("/topic/conversation-settings/")) {
+                            if (!isConversationMember(destination.substring("/topic/conversation-settings/".length()), user.getId()))
+                                throw new ResponseStatusException(HttpStatus.FORBIDDEN);
                         } else if (!destination.equals("/topic/presence") &&
                                 !destination.equals("/topic/profiles") &&
                                 !destination.equals("/user/queue/chat-events") &&
+                                !destination.equals("/user/queue/calls") &&
                                 !destination.equals("/user/queue/read") &&
                                 !destination.equals("/user/queue/conversation-nicknames") &&
                                 !(destination.startsWith("/topic/typing/") &&
@@ -93,7 +97,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
         // Enable a simple in-memory message broker for topics and private user queues
-        config.enableSimpleBroker("/topic", "/queue", "/user");
+        config.enableSimpleBroker("/topic", "/queue");
         // Prefix for messages routed to @MessageMapping controller methods
         config.setApplicationDestinationPrefixes("/app");
         // Prefix for user-specific destination

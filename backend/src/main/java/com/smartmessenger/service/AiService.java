@@ -32,20 +32,23 @@ public class AiService {
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper mapper = new ObjectMapper();
 
-    @Value("${app.groq.api-key:}")
+    @Value("${app.ai.provider:ollama}")
+    private String provider = "ollama";
+    @Value("${app.ai.api-key:${app.groq.api-key:}}")
     private String apiKey;
-    @Value("${app.groq.api-url:https://api.groq.com/openai/v1/chat/completions}")
+    @Value("${app.ai.api-url:http://127.0.0.1:11434/v1/chat/completions}")
     private String apiUrl;
-    @Value("${app.groq.model:openai/gpt-oss-120b}")
+    @Value("${app.ai.model:qwen3:1.7b}")
     private String model;
-    @Value("${app.groq.connect-timeout-ms:10000}")
+    @Value("${app.ai.connect-timeout-ms:10000}")
     private int connectTimeoutMs = 10000;
-    @Value("${app.groq.read-timeout-ms:60000}")
-    private int readTimeoutMs = 60000;
+    @Value("${app.ai.read-timeout-ms:120000}")
+    private int readTimeoutMs = 120000;
 
     @PostConstruct
     void configureTimeouts() {
-        if (connectTimeoutMs <= 0 || readTimeoutMs <= 0) throw new IllegalArgumentException("Groq timeouts must be positive");
+        if (!Set.of("ollama", "groq").contains(provider)) throw new IllegalArgumentException("AI_PROVIDER must be ollama or groq");
+        if (connectTimeoutMs <= 0 || readTimeoutMs <= 0) throw new IllegalArgumentException("AI timeouts must be positive");
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(connectTimeoutMs);
         factory.setReadTimeout(readTimeoutMs);
@@ -64,6 +67,24 @@ public class AiService {
         messages.add(turn("user", request.getPrompt().trim()));
         return answer(messages);
     }
+
+    public AiResponseDto draftCommunityPost(String topic) {
+        if (topic == null || topic.isBlank() || topic.length() > 300)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chủ đề phải có 1–300 ký tự");
+        String prompt = "Viết một bài đăng cộng đồng gặp gỡ bằng tiếng Việt dựa trên chủ đề sau. "
+                + "Chỉ trả về đúng nội dung bài, dài từ 50 đến 60 từ (đếm từ bằng khoảng trắng), "
+                + "tự nhiên, tôn trọng sự đồng ý, không bịa chuyện cá nhân hay thông tin liên hệ. Chủ đề: " + topic.trim();
+        AiResponseDto draft = answer(List.of(turn("system", SYSTEM), turn("user", prompt)));
+        if (wordCount(draft.getResponse()) >= 50 && wordCount(draft.getResponse()) <= 60) return draft;
+        AiResponseDto corrected = answer(List.of(turn("system", SYSTEM), turn("user", prompt),
+                turn("assistant", draft.getResponse()),
+                turn("user", "Viết lại với đúng 50 đến 60 từ, chỉ nội dung bài, không thêm lời dẫn.")));
+        if (wordCount(corrected.getResponse()) < 50 || wordCount(corrected.getResponse()) > 60)
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI chưa tạo đúng 50–60 từ. Hãy thử lại.");
+        return corrected;
+    }
+
+    private int wordCount(String text) { return text.trim().split("\\s+").length; }
 
     public AiResponseDto summarizeConversation(AiSummaryRequest request, Long userId) {
         chatService.requireMember(request.getConversationId(), userId);
@@ -127,59 +148,68 @@ public class AiService {
     }
 
     private AiResponseDto answer(List<Map<String, String>> messages) {
-        if (apiKey == null || apiKey.isBlank())
+        boolean ollama = "ollama".equals(provider);
+        String providerName = ollama ? "Ollama" : "Groq";
+        if (!ollama && (apiKey == null || apiKey.isBlank()))
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Chưa cấu hình GROQ_API_KEY cho backend.");
+                    "Chưa cấu hình AI_API_KEY (hoặc GROQ_API_KEY) cho Groq.");
         if (model == null || model.isBlank())
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Chưa cấu hình GROQ_MODEL.");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Chưa cấu hình AI_MODEL.");
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.setBearerAuth(apiKey.trim());
+            if (!ollama) headers.setBearerAuth(apiKey.trim());
             Map<String, Object> body = new HashMap<>();
             body.put("model", model.trim());
             body.put("messages", messages);
-            body.put("max_completion_tokens", 2048);
+            body.put(ollama ? "max_tokens" : "max_completion_tokens", 2048);
+            body.put("stream", false);
+            if (ollama) body.put("reasoning_effort", "none");
             body.put("temperature", 0.5);
-            if (model.trim().startsWith("openai/gpt-oss-")) {
+            if (!ollama && model.trim().startsWith("openai/gpt-oss-")) {
                 body.put("reasoning_effort", "low");
                 body.put("include_reasoning", false);
             }
             ResponseEntity<String> response = restTemplate.postForEntity(
                     apiUrl.trim(), new HttpEntity<>(body, headers), String.class);
+            if (response.getBody() == null || response.getBody().isBlank())
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, providerName + " trả về nội dung rỗng.");
             JsonNode choice = mapper.readTree(response.getBody()).path("choices").path(0).path("message").path("content");
             String text = choice.asText("").trim();
-            if (text.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Groq không trả về nội dung.");
+            if (text.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, providerName + " trả về nội dung rỗng. Hãy thử lại hoặc kiểm tra AI_MODEL.");
             return AiResponseDto.builder().response(text).model(model).build();
         } catch (HttpStatusCodeException error) {
             int status = error.getStatusCode().value();
             String detail = "";
             try { detail = mapper.readTree(error.getResponseBodyAsString()).path("error").path("message").asText("").toLowerCase(Locale.ROOT); }
             catch (Exception ignored) { /* Unexpected provider error format */ }
-            log.warn("Groq responded with HTTP {} (details omitted)", status);
-            String reason = status == 429 ? "Groq đang giới hạn lượt gọi. Hãy thử lại sau."
+            log.warn(providerName + " responded with HTTP {} (details omitted)", status);
+            String reason = ollama ? (status == 404
+                    ? "Ollama chưa có model " + model + ". Chạy: ollama pull " + model
+                    : "Ollama trả lỗi HTTP " + status + ". Kiểm tra model và AI_API_URL.")
+                    : status == 429 ? "Groq đang giới hạn lượt gọi. Hãy thử lại sau."
                     : status == 401 || status == 403 ? "Groq API key không hợp lệ hoặc chưa được cấp quyền."
-                    : status == 404 || (status == 400 && detail.contains("model")) ? "Không tìm thấy mô hình Groq. Kiểm tra GROQ_MODEL."
+                    : status == 404 || (status == 400 && detail.contains("model")) ? "Không tìm thấy mô hình Groq. Kiểm tra AI_MODEL."
                     : status == 400 ? "Yêu cầu Groq không hợp lệ (400). Kiểm tra cấu hình mô hình."
                     : "Groq gặp lỗi HTTP " + status + ". Hãy thử lại.";
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, reason);
         } catch (ResourceAccessException error) {
             Throwable cause = error;
-            String reason = "Backend Java không kết nối được Groq. Kiểm tra mạng/proxy.";
+            String reason = "Không kết nối được " + providerName + ". Kiểm tra dịch vụ đang chạy và AI_API_URL.";
             while (cause != null) {
-                if (cause instanceof SSLException) reason = "Java gặp lỗi TLS khi kết nối Groq.";
-                else if (cause instanceof UnknownHostException) reason = "Java không phân giải được api.groq.com.";
-                else if (cause instanceof SocketTimeoutException) reason = "Groq chưa phản hồi trong thời gian chờ. Hãy thử lại.";
-                else if (cause instanceof ConnectException) reason = "Java không mở được kết nối tới Groq.";
+                if (cause instanceof SSLException) reason = "Lỗi TLS khi kết nối " + providerName + ".";
+                else if (cause instanceof UnknownHostException) reason = "Không phân giải được địa chỉ " + providerName + ". Kiểm tra DNS và AI_API_URL.";
+                else if (cause instanceof SocketTimeoutException) reason = providerName + " chưa phản hồi trong thời gian chờ. Kiểm tra AI_READ_TIMEOUT_MS.";
+                else if (cause instanceof ConnectException) reason = "Không mở được kết nối tới " + providerName + ". Hãy khởi động dịch vụ và kiểm tra AI_API_URL.";
                 cause = cause.getCause();
             }
-            log.warn("Groq transport error: {}", error.getClass().getSimpleName());
+            log.warn(providerName + " transport error: {}", error.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, reason);
         } catch (ResponseStatusException error) {
             throw error;
         } catch (Exception error) {
-            log.warn("Groq response parse failed: {}", error.getClass().getSimpleName());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Không đọc được phản hồi Groq.");
+            log.warn(providerName + " response parse failed: {}", error.getClass().getSimpleName());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Không đọc được phản hồi " + providerName + ".");
         }
     }
 }

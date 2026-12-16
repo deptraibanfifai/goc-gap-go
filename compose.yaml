@@ -1,0 +1,69 @@
+name: goc-gap-go
+
+services:
+  ollama-proxy:
+    image: nginx:alpine
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./docker/ollama-proxy.conf:/etc/nginx/nginx.conf:ro
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    env_file: ./backend/.env.mysql
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -N -e "SELECT 1"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      AI_API_URL: ${AI_API_URL:-http://host.docker.internal:11435/v1/chat/completions}
+      AI_MODEL: ${AI_MODEL:-qwen3:1.7b}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_CONNECT_TIMEOUT_MS: ${AI_CONNECT_TIMEOUT_MS:-10000}
+      AI_READ_TIMEOUT_MS: ${AI_READ_TIMEOUT_MS:-120000}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:*,http://127.0.0.1:*,http://172.20.10.2:5174,http://192.168.1.170:5174}
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/goc_gap_go_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      UPLOAD_DIR: /app/uploads
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./backend/application-local.properties:/app/config/application-local.properties:ro
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:8081/api/auth/google/config]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8086:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
+    external: true
+    name: goc-gap-go-mysql-data

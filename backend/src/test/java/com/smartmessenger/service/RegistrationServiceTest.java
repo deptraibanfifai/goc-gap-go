@@ -65,4 +65,21 @@ class RegistrationServiceTest {
         assertEquals(1, awaiting.getAttempts());
         verify(users, never()).save(any());
     }
+    @Test
+    void localConsoleModeStillCreatesOnlyAPendingRegistrationAndDoesNotSendSmtp() {
+        var environment = new org.springframework.mock.env.MockEnvironment();
+        environment.setActiveProfiles("dev");
+        ReflectionTestUtils.setField(service, "environment", environment);
+        ReflectionTestUtils.setField(service, "devConsole", true);
+        ReflectionTestUtils.setField(service, "mailFrom", "");
+        RegisterRequest request = new RegisterRequest();
+        request.setEmail("dev@example.com"); request.setUsername("localdev");
+        request.setFullName("Local Dev"); request.setPassword("test-password");
+        when(encoder.encode(anyString())).thenReturn("encoded");
+        service.requestCode(request);
+        verify(pending).save(any(PendingRegistration.class));
+        verify(users, never()).save(any());
+        verifyNoInteractions(mail);
+    }
+
 }

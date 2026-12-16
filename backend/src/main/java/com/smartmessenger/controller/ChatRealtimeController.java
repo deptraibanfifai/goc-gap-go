@@ -4,6 +4,7 @@ import com.smartmessenger.dto.ChatMessageDto;
 import com.smartmessenger.model.MessageType;
 import com.smartmessenger.service.ChatService;
 import com.smartmessenger.service.PresenceService;
+import com.smartmessenger.service.AdminMonitorService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -24,6 +25,7 @@ public class ChatRealtimeController {
 
     private final ChatService chatService;
     private final PresenceService presenceService;
+    private final AdminMonitorService monitorService;
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
@@ -42,6 +44,7 @@ public class ChatRealtimeController {
         Long replyToId = payload.get("replyToId") == null ? null : Long.valueOf(payload.get("replyToId").toString());
 
         chatService.saveAndBroadcastMessage(conversationId, senderId, content, type, replyToId);
+        monitorService.messageSent(principal.getName());
     }
 
     @MessageMapping("/chat.typing")
@@ -63,6 +66,7 @@ public class ChatRealtimeController {
         if (event.getUser() == null || headerAccessor.getSessionId() == null) return;
         var user = userRepository.findByUsername(event.getUser().getName()).orElseThrow();
         presenceService.sessionConnected(headerAccessor.getSessionId(), user.getId(), user.getUsername());
+        monitorService.connected(headerAccessor.getSessionId(), user.getId(), user.getUsername());
     }
 
     /**
@@ -71,6 +75,7 @@ public class ChatRealtimeController {
     @EventListener
     public void handleWebSocketDisconnectListener(SessionDisconnectEvent event) {
         presenceService.sessionDisconnected(event.getSessionId());
+        monitorService.disconnected(event.getSessionId());
     }
 
 }

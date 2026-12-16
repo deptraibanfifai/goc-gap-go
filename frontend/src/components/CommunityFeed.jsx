@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Heart, MessageCircle, PenLine, Send, Trash2, Sparkles, ImagePlus, X } from 'lucide-react';
+import { MessageCircle, PenLine, Send, Trash2, Sparkles, ImagePlus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import EmojiPicker from './EmojiPicker';
 
 const timeLabel = value => {
   if (!value) return '';
@@ -199,7 +200,7 @@ export default function CommunityFeed({ user, onError, authorId }) {
         <label htmlFor="community-post-content" className="sr-only">Nội dung bài viết</label>
         <textarea id="community-post-content" rows={3} maxLength={2000} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Bạn muốn chia sẻ gì để bắt đầu làm quen?" />
         {file && <div className="social-media-preview">{file.type.startsWith('video/') ? <video src={filePreview} controls /> : <img src={filePreview} alt="Ảnh sẽ đăng" />}<button type="button" onClick={() => setFile(null)} aria-label="Bỏ tệp"><X size={17} /></button></div>}
-        <div className="social-file-picker"><label><ImagePlus size={18} /> Ảnh hoặc video<input type="file" accept="image/png,image/jpeg,video/mp4,video/webm" onChange={pickFile} hidden /></label><span>Tối đa 20 MB</span></div>
+        <div className="social-file-picker"><EmojiPicker onSelect={emoji => setDraft(text => (text + emoji).slice(0, 2000))} /><label><ImagePlus size={18} /> Ảnh hoặc video<input type="file" accept="image/png,image/jpeg,video/mp4,video/webm" onChange={pickFile} hidden /></label><span>Tối đa 20 MB</span></div>
         <div className="community-compose-bottom"><span>{draft.length}/2000 ký tự</span><button type="submit" disabled={posting || (!draft.trim() && !file)}><PenLine size={16} /> {posting ? 'Đang đăng...' : 'Đăng bài'}</button></div>
       </form>}
       {loading ? <p className="community-placeholder">Đang tải bảng tin...</p> : posts.length === 0
@@ -213,7 +214,7 @@ export default function CommunityFeed({ user, onError, authorId }) {
             {post.mediaUrl && <div className="social-post-media">{post.mediaType === 'VIDEO' ? <video controls preload="metadata" src={post.mediaUrl} /> : <img loading="lazy" src={post.mediaUrl} alt="Ảnh trong bài viết" />}</div>}
             <div className="community-post-counts"><span>{post.likes} lượt thích</span><span>{post.comments} bình luận</span></div>
             <div className="community-post-actions">
-              <div className="social-reaction-control"><button type="button" aria-pressed={post.likedByMe} disabled={busyId === post.id} onClick={() => toggleLike(post, post.myReaction || 'LIKE')}><Heart size={18} fill={post.likedByMe ? 'currentColor' : 'none'} /> {reactions.find(item => item[0] === post.myReaction)?.[2] || 'Thích'}</button><button type="button" aria-label="Chọn cảm xúc" aria-expanded={reactionOpen === post.id} onClick={() => setReactionOpen(reactionOpen === post.id ? null : post.id)}>▾</button>{reactionOpen === post.id && <div className="social-reaction-menu">{reactions.map(([type, emoji, label]) => <button type="button" key={type} title={label} aria-label={label} onClick={() => toggleLike(post, type)}>{emoji}</button>)}</div>}</div>
+              <div className="social-reaction-control"><button type="button" aria-pressed={post.likedByMe} disabled={busyId === post.id} onClick={() => toggleLike(post, post.myReaction || 'LIKE')}><span className="glass-selected-reaction" aria-hidden="true">{reactions.find(item => item[0] === (post.myReaction || 'LIKE'))?.[1] || '👍'}</span> {reactions.find(item => item[0] === post.myReaction)?.[2] || 'Thích'}</button><button type="button" aria-label="Chọn cảm xúc" aria-expanded={reactionOpen === post.id} onClick={() => setReactionOpen(reactionOpen === post.id ? null : post.id)}>▾</button>{reactionOpen === post.id && <div className="social-reaction-menu">{reactions.map(([type, emoji, label]) => <button type="button" key={type} title={label} aria-label={label} onClick={() => toggleLike(post, type)}>{emoji}</button>)}</div>}</div>
               <button type="button" aria-expanded={!!openComments[post.id]} onClick={() => showComments(post.id)}><MessageCircle size={18} /> Bình luận</button>
             </div>
             {openComments[post.id] && <div className="community-comments">

@@ -4,6 +4,7 @@ import com.smartmessenger.dto.AdminStatsDto;
 import com.smartmessenger.dto.UserDto;
 import com.smartmessenger.model.UserStatus;
 import com.smartmessenger.service.AdminService;
+import com.smartmessenger.service.AdminMonitorService;
 import com.smartmessenger.security.UserDetailsImpl;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,12 @@ import java.util.Map;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AdminMonitorService monitorService;
+
+    @GetMapping("/monitor")
+    public ResponseEntity<Map<String, Object>> getMonitor() {
+        return ResponseEntity.ok(monitorService.snapshot());
+    }
 
     @GetMapping("/stats")
     public ResponseEntity<AdminStatsDto> getStats() {

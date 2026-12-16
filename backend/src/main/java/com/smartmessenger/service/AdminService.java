@@ -25,6 +25,7 @@ public class AdminService {
     private final ConversationRepository conversationRepository;
     private final MessageRepository messageRepository;
     private final PresenceService presenceService;
+    private final AdminMonitorService monitorService;
 
     public AdminStatsDto getSystemStats() {
         return AdminStatsDto.builder()
@@ -52,6 +53,7 @@ public class AdminService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
         user.setStatus(status);
         user = userRepository.save(user);
+        monitorService.accountStatusChanged(user.getUsername(), status.name());
         return UserDto.fromEntity(user, presenceService.isUserOnline(userId));
     }
 

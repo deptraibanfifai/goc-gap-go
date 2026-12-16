@@ -30,6 +30,9 @@ public class Conversation {
     @Builder.Default
     private String themeColor = "#0284c7"; // Default Sky Blue
 
+    @Column(name = "wallpaper_url", length = 250)
+    private String wallpaperUrl;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
     private User createdBy;

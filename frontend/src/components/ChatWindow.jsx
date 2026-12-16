@@ -1,5 +1,11 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useCall } from '../calls/CallProvider';
+import EmojiPicker from './EmojiPicker';
+import StickerPicker from './StickerPicker';
+import { stickerContent } from '../utils/stickers';
+import { Phone, Video, ArrowLeft, Activity } from 'lucide-react';
+import CallPreflight from '../calls/CallPreflight';
 import { useChat } from '../context/ChatContext';
 import { useAuth } from '../context/AuthContext';
 import MessageBubble from './MessageBubble';
@@ -9,13 +15,14 @@ import { createTypingNotifier } from '../utils/typingNotifier';
 import api from '../services/api';
 import ThemePicker from './ThemePicker';
 import { getChatTheme } from '../utils/chatTheme';
-import { readWallpaper, saveWallpaper, clearWallpaper } from '../utils/chatWallpaper';
-import { Send, Palette, Sparkles, Users, Info, Paperclip, Search, X, ChevronDown, ChevronRight, Image as ImageIcon, FileText, Pencil } from 'lucide-react';
+import { Send, Bot, Palette, Users, Info, Paperclip, Search, X, ChevronDown, ChevronRight, Image as ImageIcon, FileText, Pencil } from 'lucide-react';
 
-export default function ChatWindow({ onOpenAiSummary }) {
+export default function ChatWindow({ onBack }) {
   const { user } = useAuth();
+  const { startCall, calling } = useCall();
   const { activeConversation, messages, loadingMessages, sendMessage, sendTyping, typingUsers, reactMessage, onlineUserIds, uploadFile, editMessage, deleteMessage, updateNickname } = useChat();
   const [inputText, setInputText] = useState('');
+  const [preflight, setPreflight] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
   const [contactOpen, setContactOpen] = useState(false);
   const typingNotifier = useMemo(() => createTypingNotifier(typing => sendTyping(typing, activeConversation?.id)), [activeConversation?.id, sendTyping]);
@@ -37,7 +44,6 @@ export default function ChatWindow({ onOpenAiSummary }) {
   const fileRef = useRef(null);
   const inputRef = useRef(null);
   const wallpaperRef = useRef(null);
-  const wallpaperUrlRef = useRef(null);
   const searchRef = useRef(null);
   const searchRequestRef = useRef(0);
   const messagesScrollRef = useRef(null);
@@ -63,6 +69,7 @@ export default function ChatWindow({ onOpenAiSummary }) {
     setInfoOpen(false);
     setError('');
     setContactOpen(false);
+    setPreflight(false);
     setReplyTo(null);
     setInputText('');
     setNicknameOpen(false);
@@ -97,34 +104,17 @@ export default function ChatWindow({ onOpenAiSummary }) {
   }, [activeConversation?.id, user?.id]);
 
   useEffect(() => {
-    let disposed = false;
-    if (wallpaperUrlRef.current) URL.revokeObjectURL(wallpaperUrlRef.current);
-    wallpaperUrlRef.current = null;
-    setWallpaperUrl(null);
-    if (activeConversation?.id) {
-      readWallpaper(activeConversation.id).then((blob) => {
-        if (!disposed && blob) {
-          const url = URL.createObjectURL(blob);
-          wallpaperUrlRef.current = url;
-          setWallpaperUrl(url);
-        }
-      }).catch(() => { if (!disposed) setError('Không tải được ảnh nền trên trình duyệt này.'); });
-    }
-    return () => {
-      disposed = true;
-      if (wallpaperUrlRef.current) URL.revokeObjectURL(wallpaperUrlRef.current);
-      wallpaperUrlRef.current = null;
-    };
-  }, [activeConversation?.id]);
+    setWallpaperUrl(activeConversation?.wallpaperUrl || null);
+  }, [activeConversation?.id, activeConversation?.wallpaperUrl]);
 
   if (!activeConversation) {
     return (
-      <div className="chat-empty flex-1 flex flex-col items-center justify-center text-slate-500 p-6">
+      <div className="chat-empty chat-main flex-1 flex flex-col items-center justify-center text-slate-500 p-6">
         <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-4 text-slate-300">
           <Users className="w-8 h-8" />
         </div>
         <h3 className="text-base font-semibold text-slate-600">Chưa chọn cuộc trò chuyện</h3>
-        <p className="text-xs text-slate-400 mt-1">Chọn một người bạn hoặc tạo nhóm để bắt đầu nhắn tin realtime!</p>
+        <p className="text-xs text-slate-400 mt-1">Chọn một người bạn hoặc tạo nhóm để bắt đầu trò chuyện.</p>
       </div>
     );
   }
@@ -143,11 +133,17 @@ export default function ChatWindow({ onOpenAiSummary }) {
         }
       } catch { setError('Chưa kiểm tra được trạng thái kết bạn. Vui lòng thử lại.'); return; }
     }
-    if (sendMessage(inputText, 'TEXT', replyTo?.id)) {
+    const success = await sendMessage(inputText, 'TEXT', replyTo?.id);
+    if (success) {
       setInputText('');
       setReplyTo(null);
       typingNotifier.stop();
     } else setError('Chưa kết nối máy chủ. Vui lòng thử lại.');
+  };
+
+  const sendSticker = async id => {
+    const success = await sendMessage(stickerContent(id), 'TEXT');
+    if (!success) setError('Chưa kết nối máy chủ. Vui lòng thử lại.');
   };
 
   const handleTextChange = (event) => {
@@ -186,7 +182,7 @@ export default function ChatWindow({ onOpenAiSummary }) {
     return other ? onlineUserIds.has(other.id) : false;
   };
 
-  const themeColor = activeConversation.themeColor || '#0284c7';
+  const themeColor = activeConversation.themeColor || '#1877f2';
   const chatTheme = getChatTheme(themeColor);
   const otherMember = activeConversation.members?.find((m) => m.id !== user?.id);
   const avatar = activeConversation.type === 'GROUP'
@@ -232,82 +228,48 @@ export default function ChatWindow({ onOpenAiSummary }) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024) {
-      setError('Ảnh nền phải là PNG, JPEG hoặc WebP, tối đa 20 MB.');
+    if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 20 * 1024 * 1024) {
+      setError('Ảnh nền phải là PNG hoặc JPEG, tối đa 20 MB.');
       return;
     }
     try {
-      await saveWallpaper(activeConversation.id, file);
-      if (wallpaperUrlRef.current) URL.revokeObjectURL(wallpaperUrlRef.current);
-      const url = URL.createObjectURL(file);
-      wallpaperUrlRef.current = url;
-      setWallpaperUrl(url);
+      const form = new FormData();
+      form.append('file', file);
+      const { data } = await api.post(`/conversations/${activeConversation.id}/wallpaper`, form, { headers: { 'Content-Type': undefined } });
+      setWallpaperUrl(data.wallpaperUrl);
       setError('');
-    } catch { setError('Không lưu được ảnh nền trên trình duyệt này.'); }
+    } catch (failure) { setError(failure.response?.data?.message || 'Không lưu được ảnh nền cuộc trò chuyện.'); }
   };
 
   const removeWallpaper = async () => {
     try {
-      await clearWallpaper(activeConversation.id);
-      if (wallpaperUrlRef.current) URL.revokeObjectURL(wallpaperUrlRef.current);
-      wallpaperUrlRef.current = null;
+      await api.delete(`/conversations/${activeConversation.id}/wallpaper`);
       setWallpaperUrl(null);
       setError('');
-    } catch { setError('Không xóa được ảnh nền trên trình duyệt này.'); }
+    } catch (failure) { setError(failure.response?.data?.message || 'Không xóa được ảnh nền cuộc trò chuyện.'); }
   };
 
   return (
     <main className="chat-main flex-1 flex h-full overflow-hidden relative min-w-0" style={{ '--chat-accent': chatTheme.accent, '--chat-accent-text': chatTheme.text }}>
       <div className="chat-center flex-1 flex flex-col min-w-0 overflow-hidden">
-      {/* Chat Header */}
-      <div className="chat-header px-5 flex items-center justify-between shrink-0">
-        <div className="flex items-center space-x-3">
-          <button type="button" className="relative chat-contact-avatar" onClick={() => activeConversation.type === 'DIRECT' ? setContactOpen(true) : setInfoOpen(true)} aria-label="Xem thông tin người đang trò chuyện">
-            <img
-              src={avatar}
-              alt=""
-              className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 object-cover"
-            />
-            {activeConversation.type === 'DIRECT' && isOnline() && (
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
-            )}
+      <div className="chat-header v2-chat-header">
+        <div className="v2-chat-person">
+          <button type="button" className="v2-mobile-back v2-icon" onClick={onBack} aria-label="Về danh sách tin nhắn"><ArrowLeft size={20} /></button>
+          <button type="button" className="v2-avatar chat-contact-avatar" onClick={() => activeConversation.type === 'DIRECT' ? setContactOpen(true) : setInfoOpen(true)} aria-label="Xem thông tin người đang trò chuyện">
+            <img src={avatar} alt="" />{activeConversation.type === 'DIRECT' && isOnline() && <i />}
           </button>
-          <div>
-            <h2 className="text-sm font-bold text-slate-800 leading-tight">{getHeaderTitle()}</h2>
-            <p className="text-[11px] text-slate-400">
-              {activeConversation.type === 'GROUP'
-                ? `${activeConversation.members?.length || 0} thành viên`
-                : isOnline()
-                ? '🟢 Đang hoạt động'
-                : '⚪ Không trực tuyến'}
-            </p>
-          </div>
+          <div><h2>{getHeaderTitle()}</h2><p>{activeConversation.type === 'GROUP' ? `${activeConversation.members?.length || 0} thành viên` : isOnline() ? 'Đang hoạt động' : 'Không trực tuyến'}</p></div>
         </div>
-
-        {/* Mở bảng thông tin để tìm tin nhắn và đổi màu */}
-        <div className="flex items-center space-x-2">
-          {activeConversation.type === 'GROUP' && <button onClick={() => setShowGroupSettings(true)} className="text-xs bg-slate-100 rounded p-2">Quản lý nhóm</button>}
-          <button
-            onClick={() => onOpenAiSummary(activeConversation.id)}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-xs font-semibold transition shadow-sm"
-            title="Dùng AI tóm tắt các ý chính trong cuộc trò chuyện này"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-            <span className="hidden md:inline">AI Tóm tắt</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setInfoOpen((open) => !open)}
-            className={`chat-icon-button ${infoOpen ? 'is-active' : ''}`}
-            aria-label="Thông tin đoạn chat"
-            aria-expanded={infoOpen}
-            title="Thông tin đoạn chat"
-          >
-            <Info className="w-5 h-5" />
-          </button>
+        <div className="v2-chat-actions">
+          {activeConversation.type === 'DIRECT' && <div className="v2-call-capsule">
+            <button type="button" className="v2-icon" aria-label="Gọi thoại" title={friendStatus === 'ACCEPTED' ? 'Gọi thoại' : 'Cần kết bạn để gọi'} disabled={calling || friendStatus !== 'ACCEPTED'} onClick={() => { setPreflight(false); startCall(activeConversation, 'audio'); }}><Phone size={18} /></button>
+            <button type="button" className="v2-icon" aria-label="Gọi video" title={friendStatus === 'ACCEPTED' ? 'Gọi video' : 'Cần kết bạn để gọi'} disabled={calling || friendStatus !== 'ACCEPTED'} onClick={() => { setPreflight(false); startCall(activeConversation, 'video'); }}><Video size={19} /></button>
+          </div>}
+          <button type="button" className={`v2-icon ${preflight ? 'selected' : ''}`} onClick={() => setPreflight(value => !value)} aria-label="Kiểm tra cuộc gọi" title="Kiểm tra mic, camera và kết nối"><Activity size={18} /></button>
+          <button type="button" className={`v2-icon ${infoOpen ? 'selected' : ''}`} onClick={() => setInfoOpen(value => !value)} aria-label="Thông tin đoạn chat" aria-expanded={infoOpen}><Info size={19} /></button>
         </div>
       </div>
+      {preflight && <CallPreflight onClose={() => setPreflight(false)} />}
 
       {searchOpen && <form onSubmit={doSearch} className="chat-search flex gap-2 items-center px-4 py-3">
         <Search className="w-4 h-4 text-slate-500 shrink-0" />
@@ -321,11 +283,11 @@ export default function ChatWindow({ onOpenAiSummary }) {
       <div ref={messagesScrollRef} className="chat-messages flex-1 overflow-y-auto p-4 space-y-3"
         onScroll={event => { if (!loadingMessages) { const el = event.currentTarget; stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; } }}
         onLoadCapture={() => { const el = messagesScrollRef.current; if (el && stickToBottomRef.current) el.scrollTop = el.scrollHeight; }}
-        style={wallpaperUrl ? { backgroundImage: `linear-gradient(#ffffff77, #ffffff77), url("${wallpaperUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+        style={wallpaperUrl ? { backgroundImage: `linear-gradient(var(--m-wallpaper-tint), var(--m-wallpaper-tint)), url("${wallpaperUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
         {searchResults && <p className="chat-results-count" role="status">{searchResults.length} tin nhắn phù hợp</p>}
         {loadingMessages ? (
           <div className="flex items-center justify-center h-full">
-            <div className="w-6 h-6 border-2 border-sky-600 border-t-transparent rounded-full animate-spin"></div>
+            <div className="w-6 h-6 border-2 border-[#1877f2] border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : (searchResults || messages).length === 0 ? (
           <div className="text-center py-16 text-slate-400">
@@ -358,16 +320,33 @@ export default function ChatWindow({ onOpenAiSummary }) {
         {replyTo && <div className="chat-reply-draft"><span>Trả lời {replyTo.senderName}: {replyTo.deleted ? 'Tin nhắn đã xóa' : replyTo.messageType === 'TEXT' ? replyTo.content : 'Ảnh hoặc tệp'}</span><button type="button" onClick={() => setReplyTo(null)} aria-label="Bỏ trả lời"><X size={15} /></button></div>}
         <form onSubmit={handleSend} className="flex items-center space-x-2">
           <input ref={fileRef} type="file" className="hidden" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain" onChange={handleFile} />
-          <button type="button" disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'} className="chat-icon-button chat-attach-button" title="Gửi ảnh hoặc tệp" aria-label="Gửi ảnh hoặc tệp" onClick={() => fileRef.current?.click()}><Paperclip className="w-5 h-5" /></button>
-          <button type="button" disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'} className="chat-ai-mention-button" title="Nhắc AI trong đoạn chat" aria-label="Nhắc AI trong đoạn chat" onClick={() => {
-            setInputText(text => `${text}${text && !/\s$/.test(text) ? ' ' : ''}@AI `);
-            inputRef.current?.focus();
-          }}>@AI</button>
-          <input
+          <div className="chat-compose-tools">
+            <button type="button" disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'}
+              className="chat-icon-button chat-attach-button" title="Gửi ảnh hoặc tệp" aria-label="Gửi ảnh hoặc tệp"
+              onClick={() => fileRef.current?.click()}><Paperclip size={20} /></button>
+            <EmojiPicker disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'} onSelect={emoji => {
+              const input = inputRef.current;
+              const start = input?.selectionStart ?? inputText.length;
+              const end = input?.selectionEnd ?? start;
+              setInputText(text => text.slice(0, start) + emoji + text.slice(end));
+              requestAnimationFrame(() => { input?.focus(); input?.setSelectionRange(start + emoji.length, start + emoji.length); });
+            }} />
+            <StickerPicker disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'} onSelect={sendSticker} />
+            <button type="button" disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'}
+              className="chat-ai-mention-button" title="Nhắc AI trong cuộc trò chuyện" aria-label="Nhắc AI trong cuộc trò chuyện"
+              onClick={() => { setInputText(text => `${text}${text && !/\s$/.test(text) ? ' ' : ''}@AI `); inputRef.current?.focus(); }}>
+              <Bot size={20} /><span className="chat-ai-tool-label">AI</span>
+            </button>
+          </div>
+          <textarea
+            aria-label="Viết tin nhắn"
             ref={inputRef}
+            rows={1}
+            maxLength={4000}
             disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'}
-            type="text"
-            placeholder="Nhập tin nhắn hoặc @AI để hỏi..."
+            placeholder="Viết tin nhắn…"
+            onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); handleSend(event); } }}
+            onInput={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 130)}px`; }}
             value={inputText}
             onChange={handleTextChange}
             onBlur={() => typingNotifier.stop()}
@@ -375,13 +354,15 @@ export default function ChatWindow({ onOpenAiSummary }) {
           />
           <button
             type="submit"
+            aria-label="Gửi tin nhắn"
             disabled={!inputText.trim() || (activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED')}
-            style={{ background: themeColor === '#0284c7' ? '#514cff' : chatTheme.background, color: themeColor === '#0284c7' ? '#fff' : chatTheme.text }}
+            style={{ background: chatTheme.background, color: chatTheme.text }}
             className="p-2.5 text-white rounded-xl hover:opacity-90 disabled:opacity-40 transition shadow-sm"
           >
             <Send className="w-4 h-4" />
           </button>
         </form>
+        <p className="v2-composer-hint">Enter để gửi · Shift + Enter để xuống dòng</p>
       </div>
 
       </div>
@@ -415,7 +396,7 @@ export default function ChatWindow({ onOpenAiSummary }) {
                 <div><button type="submit" disabled={nicknameSaving}>{nicknameSaving ? 'Đang lưu...' : 'Lưu biệt danh'}</button><button type="button" onClick={() => setNicknameOpen(false)}>Hủy</button></div>
               </form>}
               <button type="button" onClick={() => setShowThemePicker(true)}><span className="chat-color-swatch" style={{ background: chatTheme.background, color: chatTheme.text }}><Palette size={17} /></span> Đổi màu đoạn chat</button>
-              <input ref={wallpaperRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleWallpaper} aria-label="Chọn ảnh nền cuộc trò chuyện" />
+              <input ref={wallpaperRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={handleWallpaper} aria-label="Chọn ảnh nền cuộc trò chuyện" />
               <button type="button" onClick={() => wallpaperRef.current?.click()}><ImageIcon size={18} /> Đổi ảnh nền từ máy</button>
               {wallpaperUrl && <button type="button" onClick={removeWallpaper}><X size={18} /> Bỏ ảnh nền</button>}
               {activeConversation.type === 'GROUP' && <button type="button" onClick={() => setShowGroupSettings(true)}><Users size={18} /> Quản lý nhóm</button>}

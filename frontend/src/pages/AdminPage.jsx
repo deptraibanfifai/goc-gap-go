@@ -1,263 +1,163 @@
-import React, { useState, useEffect } from 'react';
-import api from '../services/api';
-import ProfileModal from '../components/ProfileModal';
-import { useAuth } from '../context/AuthContext';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Shield,
-  Users,
-  MessageSquare,
-  Activity,
-  UserX,
-  UserCheck,
-  Search,
-  CheckCircle,
-  AlertTriangle
-} from 'lucide-react';
+import { Activity, ArrowDownLeft, ArrowUpRight, Check, Cloud, LayoutDashboard, LogOut, MessageSquare, Search, Shield, UserRound, Users, UserRoundX, UserRoundCheck, RefreshCw, Cable, List, Clock3, Radio } from 'lucide-react';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import ModalDialog from '../components/ModalDialog';
+import './AdminGlass.css';
 
 export default function AdminPage() {
   const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const [tab, setTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
+  const [monitor, setMonitor] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [filterKeyword, setFilterKeyword] = useState('');
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('ALL');
+  const [logType, setLogType] = useState('ALL');
+  const [pendingUser, setPendingUser] = useState(null);
+  const [statusError, setStatusError] = useState('');
+  const [updating, setUpdating] = useState(false);
 
-  useEffect(() => {
-    if (!isAdmin) {
-      navigate('/');
-      return;
-    }
-
-    fetchAdminData();
-  }, [isAdmin, navigate]);
-
-  const fetchAdminData = async () => {
-    setLoading(true);
+  const loadData = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
+    setError('');
     try {
-      const [statsRes, usersRes] = await Promise.all([
-        api.get('/admin/stats'),
-        api.get('/admin/users'),
-      ]);
+      const [statsRes, usersRes, monitorRes] = await Promise.all([api.get('/admin/stats'), api.get('/admin/users'), api.get('/admin/monitor')]);
       setStats(statsRes.data);
       setUsers(usersRes.data);
+      setMonitor(monitorRes.data);
     } catch (err) {
-      console.error('Lỗi khi tải dữ liệu quản trị:', err);
+      setError(err.response?.data?.message || 'Không tải được dữ liệu quản trị.');
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
-  };
+  }, []);
 
-  const handleToggleStatus = async (targetUser) => {
-    const nextStatus = targetUser.status === 'ACTIVE' ? 'BANNED' : 'ACTIVE';
-    const actionText = nextStatus === 'BANNED' ? 'Khóa' : 'Mở khóa';
+  useEffect(() => {
+    if (!isAdmin) { navigate('/'); return; }
+    loadData();
+    const timer = window.setInterval(() => loadData(true), 10000);
+    return () => window.clearInterval(timer);
+  }, [isAdmin, navigate, loadData]);
 
-    if (!window.confirm(`Bạn có chắc chắn muốn ${actionText} tài khoản @${targetUser.username}?`)) {
-      return;
-    }
+  const filteredUsers = useMemo(() => users.filter((item) => {
+    const needle = query.trim().toLowerCase();
+    const matchesQuery = !needle || `${item.username || ''} ${item.fullName || ''}`.toLowerCase().includes(needle);
+    return matchesQuery && (filter === 'ALL' || item.status === filter);
+  }), [users, query, filter]);
 
+  const confirmStatus = async () => {
+    if (!pendingUser || updating) return;
+    const nextStatus = pendingUser.status === 'ACTIVE' ? 'BANNED' : 'ACTIVE';
+    setUpdating(true); setStatusError('');
     try {
-      await api.put(`/admin/users/${targetUser.id}/status`, { status: nextStatus });
-      setUsers((prev) =>
-        prev.map((u) => (u.id === targetUser.id ? { ...u, status: nextStatus } : u))
-      );
-      // Refresh stats
-      const statsRes = await api.get('/admin/stats');
-      setStats(statsRes.data);
+      await api.put(`/admin/users/${pendingUser.id}/status`, { status: nextStatus });
+      setPendingUser(null);
+      await loadData();
     } catch (err) {
-      alert('Không thể cập nhật trạng thái người dùng');
-    }
+      setStatusError(err.response?.data?.message || 'Không thể cập nhật trạng thái tài khoản.');
+    } finally { setUpdating(false); }
   };
 
-  const filteredUsers = users.filter(
-    (u) =>
-      u.fullName.toLowerCase().includes(filterKeyword.toLowerCase()) ||
-      u.username.toLowerCase().includes(filterKeyword.toLowerCase())
-  );
+  const online = stats?.onlineUsers || 0;
+  const totalUsers = stats?.totalUsers || 0;
+  const metrics = [
+    { label: 'Người dùng', value: totalUsers, icon: Users, detail: `${stats?.activeUsers || 0} tài khoản hoạt động` },
+    { label: 'Đang trực tuyến', value: online, icon: Activity, detail: 'Theo trạng thái realtime' },
+    { label: 'Cuộc trò chuyện', value: stats?.totalConversations || 0, icon: MessageSquare, detail: `${stats?.groupConversations || 0} nhóm · ${stats?.directConversations || 0} cá nhân` },
+    { label: 'Tin nhắn', value: stats?.totalMessages || 0, icon: Check, detail: `${stats?.bannedUsers || 0} tài khoản bị khóa` },
+  ];
 
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Header */}
-      <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0">
-        <div className="flex gap-2"><button onClick={() => setProfileOpen(true)}>Hồ sơ</button><button onClick={() => { logout(); navigate('/login'); }}>Đăng xuất</button></div>
-        <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
-            <Shield className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="font-bold text-slate-800 text-base leading-tight">Admin Portal - Quản trị Hệ thống</h1>
-            <p className="text-[11px] text-slate-400">Smart Messenger Dashboard &amp; User Control</p>
-          </div>
-        </div>
+  return <div className="admin-shell">
+    <aside className="admin-sidebar">
+      <div className="admin-brand"><span className="admin-brand-icon"><Cloud size={20} fill="currentColor" /></span><span>Góc Gặp Gỡ</span></div>
+      <div className="admin-side-caption">QUẢN TRỊ</div>
+      <nav className="admin-nav" aria-label="Điều hướng quản trị">
+        <button className={tab === 'overview' ? 'selected' : ''} onClick={() => setTab('overview')}><LayoutDashboard size={18}/>Tổng quan</button>
+        <button className={tab === 'connections' ? 'selected' : ''} onClick={() => setTab('connections')}><Cable size={18}/>Kết nối<span className="nav-count">{monitor?.connectionCount || 0}</span></button>
+        <button className={tab === 'users' ? 'selected' : ''} onClick={() => setTab('users')}><Users size={18}/>Người dùng<span className="nav-count">{totalUsers}</span></button>
+        <button className={tab === 'logs' ? 'selected' : ''} onClick={() => setTab('logs')}><List size={18}/>Nhật ký</button>
+      </nav>
+      <div className="admin-sidebar-bottom"><span className="admin-status-dot"/> API quản trị sẵn sàng</div>
+    </aside>
 
-        <div className="flex items-center space-x-2 text-xs text-slate-500">
-          <span>Đăng nhập với tư cách:</span>
-          <span className="font-semibold text-slate-800">{user?.fullName}</span>
-          <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md font-bold text-[10px]">
-            ADMIN
-          </span>
-        </div>
+    <main className="admin-main">
+      <header className="admin-topbar">
+        <div className="admin-breadcrumb">Quản trị hệ thống <span>/</span> {{ overview: 'Tổng quan', users: 'Người dùng', connections: 'Kết nối', logs: 'Nhật ký' }[tab]}</div>
+        <div className="admin-account"><span className="admin-avatar"><UserRound size={17}/></span><span>{user?.fullName || user?.username}</span><span className="admin-role">ADMIN</span><button className="admin-icon-button" title="Đăng xuất" onClick={() => { logout(); navigate('/login'); }}><LogOut size={17}/></button></div>
       </header>
 
-      {/* Content */}
-      <div className="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6 overflow-y-auto">
-        {/* Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-              <Users className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-400 font-medium">Tổng người dùng</p>
-              <h3 className="text-xl font-bold text-slate-800 mt-0.5">{stats?.totalUsers || 0}</h3>
-            </div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Activity className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-400 font-medium">User đang Online</p>
-              <h3 className="text-xl font-bold text-emerald-600 mt-0.5">{stats?.onlineUsers || 0}</h3>
-            </div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-              <MessageSquare className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-400 font-medium">Tổng cuộc trò chuyện</p>
-              <h3 className="text-xl font-bold text-slate-800 mt-0.5">{stats?.totalConversations || 0}</h3>
-            </div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <MessageSquare className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-400 font-medium">Tổng tin nhắn đã gửi</p>
-              <h3 className="text-xl font-bold text-slate-800 mt-0.5">{stats?.totalMessages || 0}</h3>
-            </div>
-          </div>
+      <div className="admin-content">
+        <div className="admin-page-heading">
+          <div><p className="admin-eyebrow">BẢNG ĐIỀU KHIỂN</p><h1>{{ overview: 'Tổng quan hệ thống', users: 'Quản lý người dùng', connections: 'Kết nối realtime', logs: 'Nhật ký hoạt động' }[tab]}</h1><p className="admin-subtitle">{{ overview: 'Theo dõi tình trạng hoạt động và dữ liệu của Góc Gặp Gỡ.', users: 'Tra cứu và quản lý trạng thái tài khoản thành viên.', connections: 'Theo dõi các phiên WebSocket đang kết nối với backend.', logs: 'Các sự kiện được ghi nhận kể từ lần khởi động backend gần nhất.' }[tab]}</p></div>
+          <button className="admin-refresh" onClick={loadData} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Làm mới</button>
         </div>
 
-        {/* Users Management Table */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-800">Quản lý Tài khoản Người dùng</h2>
-              <p className="text-xs text-slate-400 mt-0.5">Khóa, mở khóa và theo dõi trạng thái hoạt động</p>
-            </div>
+        {error && <div className="admin-error" role="alert">{error}<button onClick={loadData}>Thử lại</button></div>}
 
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Tìm kiếm user..."
-                value={filterKeyword}
-                onChange={(e) => setFilterKeyword(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 focus:bg-white outline-none"
-              />
-            </div>
+        {tab === 'overview' ? <>
+          <section className="admin-metrics" aria-label="Chỉ số hệ thống">
+            {metrics.map(({ label, value, icon: Icon, detail }, index) => <article className="admin-metric" key={label}>
+              <div className={`metric-icon metric-icon-${index}`}><Icon size={19}/></div><div className="metric-copy"><span>{label}</span><strong>{loading ? '—' : Number(value).toLocaleString('vi-VN')}</strong><small>{detail}</small></div>
+            </article>)}
+          </section>
+          <div className="admin-overview-grid">
+            <section className="admin-panel admin-traffic-panel"><div className="panel-heading"><div><h2>Trạng thái tài khoản</h2><p>Tỷ lệ trạng thái tài khoản trong hệ thống</p></div><span className="live-pill"><i/> Cập nhật trực tiếp</span></div>
+              <div className="traffic-summary"><div><span className="traffic-dot in"/>Đang hoạt động <b>{stats?.activeUsers || 0}</b></div><div><span className="traffic-dot out"/>Đang bị khóa <b>{stats?.bannedUsers || 0}</b></div></div>
+              <div className="admin-bars" aria-label="So sánh trạng thái tài khoản"><div className="bar-row"><span>Hoạt động</span><div className="bar-track"><i style={{ width: `${totalUsers ? Math.max(3, (stats?.activeUsers || 0) / totalUsers * 100) : 0}%` }}/></div><b>{stats?.activeUsers || 0}</b></div><div className="bar-row"><span>Bị khóa</span><div className="bar-track locked"><i style={{ width: `${totalUsers ? Math.max(stats?.bannedUsers ? 3 : 0, (stats?.bannedUsers || 0) / totalUsers * 100) : 0}%` }}/></div><b>{stats?.bannedUsers || 0}</b></div></div>
+              <div className="admin-panel-foot"><span><ArrowDownLeft size={15}/> Dữ liệu tài khoản</span><span><ArrowUpRight size={15}/> Đồng bộ mỗi 10 giây</span></div>
+            </section>
+            <section className="admin-panel admin-health-panel"><div className="panel-heading"><div><h2>Tình trạng dịch vụ</h2><p>Trạng thái truy cập API quản trị</p></div><span className="health-icon"><Shield size={20}/></span></div><div className="health-status"><span className="admin-status-dot"/><div><b>{error ? 'Cần kiểm tra kết nối' : 'Đang hoạt động'}</b><small>{error ? 'Không lấy được dữ liệu từ backend' : 'Đã kết nối với backend'}</small></div></div><div className="health-divider"/><div className="health-row"><span>Người dùng trực tuyến</span><b>{online}</b></div><div className="health-row"><span>Tổng cuộc trò chuyện</span><b>{stats?.totalConversations || 0}</b></div><button className="text-link" onClick={() => setTab('users')}>Mở quản lý người dùng <span>→</span></button></section>
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  <th className="py-3.5 px-5">Người dùng</th>
-                  <th className="py-3.5 px-5">Vai trò</th>
-                  <th className="py-3.5 px-5">Trạng thái Realtime</th>
-                  <th className="py-3.5 px-5">Tài khoản</th>
-                  <th className="py-3.5 px-5 text-right">Hành động</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {filteredUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-3 px-5">
-                      <div className="flex items-center space-x-3">
-                        <img src={u.avatarUrl} alt="" className="w-9 h-9 rounded-full bg-slate-100 object-cover" />
-                        <div>
-                          <p className="font-semibold text-slate-800">{u.fullName}</p>
-                          <p className="text-[11px] text-slate-400">@{u.username}</p>
-                        </div>
-                      </div>
-                    </td>
-
-                    <td className="py-3 px-5">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                          u.role === 'ROLE_ADMIN'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {u.role === 'ROLE_ADMIN' ? 'ADMIN' : 'USER'}
-                      </span>
-                    </td>
-
-                    <td className="py-3 px-5">
-                      {u.online ? (
-                        <span className="flex items-center space-x-1.5 text-emerald-600 font-medium">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                          <span>Online</span>
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">Offline</span>
-                      )}
-                    </td>
-
-                    <td className="py-3 px-5">
-                      {u.status === 'ACTIVE' ? (
-                        <span className="inline-flex items-center space-x-1 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
-                          <CheckCircle className="w-3 h-3" />
-                          <span>Hoạt động</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center space-x-1 text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
-                          <AlertTriangle className="w-3 h-3" />
-                          <span>Bị khóa</span>
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="py-3 px-5 text-right">
-                      {u.id !== user?.id && u.role !== 'ROLE_ADMIN' && (
-                        <button
-                          onClick={() => handleToggleStatus(u)}
-                          className={`px-3 py-1.5 rounded-xl font-medium transition text-xs inline-flex items-center space-x-1 ${
-                            u.status === 'ACTIVE'
-                              ? 'bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200'
-                              : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
-                          }`}
-                        >
-                          {u.status === 'ACTIVE' ? (
-                            <>
-                              <UserX className="w-3.5 h-3.5" />
-                              <span>Khóa tài khoản</span>
-                            </>
-                          ) : (
-                            <>
-                              <UserCheck className="w-3.5 h-3.5" />
-                              <span>Mở khóa</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+          <section className="admin-panel admin-recent-panel"><div className="panel-heading"><div><h2>Tài khoản gần đây</h2><p>Danh sách tài khoản mới nhất hiện có</p></div><button className="text-link" onClick={() => setTab('users')}>Xem tất cả <span>→</span></button></div><UsersTable users={users.slice(0, 5)} currentUserId={user?.id} onToggle={(target) => { setStatusError(''); setPendingUser(target); }}/></section>
+        </> : tab === 'users' ? <section className="admin-panel admin-users-panel">
+          <div className="panel-heading users-heading"><div><h2>Tài khoản thành viên</h2><p>{totalUsers} tài khoản · {online} đang trực tuyến · {stats?.bannedUsers || 0} bị khóa</p></div></div>
+          <div className="users-toolbar"><label className="admin-search"><Search size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm tên hoặc tài khoản"/></label><select value={filter} onChange={(event) => setFilter(event.target.value)} aria-label="Lọc trạng thái"><option value="ALL">Tất cả trạng thái</option><option value="ACTIVE">Hoạt động</option><option value="BANNED">Bị khóa</option></select></div>
+          {loading ? <div className="admin-empty">Đang tải danh sách…</div> : filteredUsers.length ? <UsersTable users={filteredUsers} currentUserId={user?.id} onToggle={(target) => { setStatusError(''); setPendingUser(target); }}/> : <div className="admin-empty">Không tìm thấy tài khoản phù hợp.</div>}
+        </section> : tab === 'connections' ? <section className="admin-panel admin-users-panel">
+          <div className="panel-heading users-heading"><div><h2>Phiên realtime đang hoạt động</h2><p>{monitor?.connectionCount || 0} kết nối WebSocket · Tài khoản có thể mở nhiều phiên</p></div><span className="live-pill"><i/> Trực tiếp</span></div>
+          <div className="admin-connection-note"><Radio size={16}/> Backend {monitor?.protocol || 'HTTP + WebSocket'} · cổng {monitor?.port ?? '—'} · danh sách dưới đây là phiên WebSocket còn kết nối.</div>
+          {loading ? <div className="admin-empty">Đang tải phiên kết nối…</div> : (monitor?.connections || []).length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Tài khoản</th><th>Mã phiên</th><th>Kết nối từ</th><th>Trạng thái</th></tr></thead><tbody>{monitor.connections.map((item) => <tr key={item.sessionId}><td><div className="table-user"><span className="admin-avatar"><UserRound size={16}/></span><span><b>{item.username}</b><small>ID {item.userId}</small></span></div></td><td><code className="session-code">{item.sessionId}</code></td><td>{formatDateTime(item.connectedAt)}</td><td><span className="online-state is-online"><i/>Đang kết nối</span></td></tr>)}</tbody></table></div> : <div className="admin-empty">Hiện không có phiên WebSocket nào đang kết nối.</div>}
+        </section> : <section className="admin-panel admin-users-panel">
+          <div className="panel-heading users-heading"><div><h2>Sự kiện gần đây</h2><p>Tối đa 500 sự kiện trong bộ nhớ · Nhật ký được làm mới cùng trang</p></div><select className="log-filter" value={logType} onChange={(event) => setLogType(event.target.value)} aria-label="Lọc sự kiện"><option value="ALL">Tất cả sự kiện</option><option value="CONNECT">Kết nối</option><option value="DISCONNECT">Ngắt kết nối</option><option value="MESSAGE">Tin nhắn</option><option value="ADMIN">Quản trị</option><option value="SYSTEM">Hệ thống</option></select></div>
+          {loading ? <div className="admin-empty">Đang tải nhật ký…</div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Thời gian</th><th>Loại</th><th>Nội dung sự kiện</th><th>Mã phiên</th></tr></thead><tbody>{(monitor?.events || []).filter((item) => logType === 'ALL' || item.type === logType).map((item, index) => <tr key={`${item.time}-${index}`}><td>{formatDateTime(item.time)}</td><td><span className={`event-tag event-${item.type.toLowerCase()}`}>{eventLabel(item.type)}</span></td><td>{item.message}</td><td><code className="session-code">{item.sessionId || '—'}</code></td></tr>)}</tbody></table>{!(monitor?.events || []).filter((item) => logType === 'ALL' || item.type === logType).length && <div className="admin-empty">Chưa có sự kiện thuộc bộ lọc này.</div>}</div>}
+          <div className="admin-log-foot"><Clock3 size={14}/> Backend chạy từ {monitor?.startedAt ? formatDateTime(monitor.startedAt) : '—'} · uptime {formatUptime(monitor?.uptimeSeconds)}</div>
+        </section>}
+        <footer className="admin-footer"><span>Góc Gặp Gỡ · Khu vực quản trị</span><span>Dữ liệu được tải từ backend ứng dụng</span></footer>
       </div>
-      {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
-    </div>
-  );
+    </main>
+    {pendingUser && <ModalDialog title={pendingUser.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'} onClose={() => { if (!updating) setPendingUser(null); }}><p>Bạn có chắc muốn {pendingUser.status === 'ACTIVE' ? 'khóa' : 'mở khóa'} tài khoản @{pendingUser.username}?</p>{statusError && <p className="profile-feedback is-error" role="alert">{statusError}</p>}<div className="profile-note-footer"><button type="button" className="profile-secondary" disabled={updating} onClick={() => setPendingUser(null)}>Hủy</button><button type="button" className="profile-primary" disabled={updating} onClick={confirmStatus}>{updating ? 'Đang cập nhật…' : pendingUser.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}</button></div></ModalDialog>}
+  </div>;
+}
+
+function UsersTable({ users, currentUserId, onToggle }) {
+  if (!users.length) return <div className="admin-empty">Chưa có tài khoản nào.</div>;
+  return <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Kết nối</th><th className="align-right">Thao tác</th></tr></thead><tbody>{users.map((item) => <tr key={item.id}>
+    <td><div className="table-user"><img src={item.avatarUrl || '/images/goc-gap-go-logo.svg'} alt=""/><span><b>{item.fullName || item.username}</b><small>@{item.username}</small></span></div></td>
+    <td><span className={`role-tag ${item.role === 'ROLE_ADMIN' ? 'role-admin' : ''}`}>{item.role === 'ROLE_ADMIN' ? 'Quản trị' : 'Thành viên'}</span></td>
+    <td><span className={`state-tag ${item.status === 'ACTIVE' ? 'state-active' : 'state-banned'}`}><i/>{item.status === 'ACTIVE' ? 'Hoạt động' : 'Bị khóa'}</span></td>
+    <td><span className={`online-state ${item.online ? 'is-online' : ''}`}><i/>{item.online ? 'Trực tuyến' : 'Ngoại tuyến'}</span></td>
+    <td className="align-right">{item.id !== currentUserId && item.role !== 'ROLE_ADMIN' && <button className={`user-action ${item.status === 'ACTIVE' ? 'action-lock' : 'action-unlock'}`} onClick={() => onToggle(item)}>{item.status === 'ACTIVE' ? <><UserRoundX size={15}/> Khóa</> : <><UserRoundCheck size={15}/> Mở khóa</>}</button>}</td>
+  </tr>)}</tbody></table></div>;
+}
+
+function formatDateTime(value) {
+  if (!value) return '—';
+  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value));
+}
+
+function formatUptime(value = 0) {
+  const seconds = Number(value) || 0;
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return `${days ? `${days} ngày ` : ''}${hours} giờ ${minutes} phút`;
+}
+
+function eventLabel(type) {
+  return ({ SYSTEM: 'Hệ thống', CONNECT: 'Kết nối', DISCONNECT: 'Ngắt kết nối', MESSAGE: 'Tin nhắn', ADMIN: 'Quản trị' })[type] || type;
 }

@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 public interface MessageRepository extends JpaRepository<Message, Long> {
     Page<Message> findByConversationIdOrderByCreatedAtDesc(Long conversationId, Pageable pageable);
 
+
     @Query("SELECT m FROM Message m WHERE m.conversation.id = :conversationId ORDER BY m.createdAt ASC")
     List<Message> findAllByConversationIdAsc(@Param("conversationId") Long conversationId);
 
@@ -30,4 +31,6 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
 
     @Query("SELECT COUNT(m) FROM Message m WHERE m.conversation.id = :conversationId AND m.sender.id <> :userId AND m.deleted = false AND m.createdAt > :since")
     long countUnreadSince(@Param("conversationId") Long conversationId, @Param("userId") Long userId, @Param("since") LocalDateTime since);
+
+
 }

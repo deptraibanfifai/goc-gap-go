@@ -32,6 +32,10 @@ public class RegistrationService {
     @Value("${app.mail.from:}")
     private String mailFrom;
 
+    @Value("${MAIL_DEV_CONSOLE:false}") private boolean devConsole;
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.core.env.Environment environment;
+
     @Transactional
     public void requestCode(RegisterRequest request) {
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
@@ -39,7 +43,8 @@ public class RegistrationService {
         if (users.existsByEmail(email) || users.existsByUsername(username)) {
             throw new IllegalArgumentException("Email hoặc tên đăng nhập đã được sử dụng");
         }
-        if (mailFrom.isBlank()) {
+        boolean consoleMode = DevelopmentMail.enabled(devConsole, environment);
+        if (!consoleMode && mailFrom.isBlank()) {
             throw new IllegalStateException("Chưa cấu hình SMTP và MAIL_FROM để gửi email");
         }
         LocalDateTime now = LocalDateTime.now();
@@ -63,7 +68,8 @@ public class RegistrationService {
         message.setTo(email);
         message.setSubject("Smart Messenger - mã xác minh email");
         message.setText("Mã xác minh của bạn: " + code + "\nMã có hiệu lực trong 10 phút. Nếu không yêu cầu, hãy bỏ qua email này.");
-        mailSender.send(message);
+        if (consoleMode) DevelopmentMail.write("REGISTER", email, code);
+        else mailSender.send(message);
     }
 
     @Transactional(noRollbackFor = IllegalArgumentException.class)

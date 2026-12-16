@@ -28,6 +28,8 @@ import java.time.LocalDateTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.stream.Collectors;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 
 @Service
 @RequiredArgsConstructor
@@ -42,6 +44,43 @@ public class ChatService {
     private final SimpMessagingTemplate messagingTemplate;
     private final ApplicationEventPublisher events;
     private final FriendshipService friendships;
+    private final CommunityMediaStorage wallpaperStorage;
+
+    @Transactional
+    public String updateWallpaper(Long conversationId, Long actor, MultipartFile file) throws IOException {
+        requireMember(conversationId, actor);
+        if (file == null || !("image/png".equals(file.getContentType()) || "image/jpeg".equals(file.getContentType())))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh nền phải là PNG hoặc JPEG");
+        String url = wallpaperStorage.store(file);
+        try {
+            Conversation conversation = conversationRepository.findById(conversationId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+            String old = conversation.getWallpaperUrl();
+            conversation.setWallpaperUrl(url);
+            conversationRepository.saveAndFlush(conversation);
+            afterCommit(() -> {
+                messagingTemplate.convertAndSend("/topic/conversation-settings/" + conversationId,
+                        Map.of("conversationId", conversationId, "wallpaperUrl", url));
+                wallpaperStorage.delete(old);
+            });
+            return url;
+        } catch (RuntimeException failure) { wallpaperStorage.delete(url); throw failure; }
+    }
+
+    @Transactional
+    public void clearWallpaper(Long conversationId, Long actor) {
+        requireMember(conversationId, actor);
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        String old = conversation.getWallpaperUrl();
+        conversation.setWallpaperUrl(null);
+        conversationRepository.saveAndFlush(conversation);
+        afterCommit(() -> {
+            messagingTemplate.convertAndSend("/topic/conversation-settings/" + conversationId,
+                    Map.of("conversationId", conversationId, "wallpaperUrl", ""));
+            wallpaperStorage.delete(old);
+        });
+    }
 
     public void requireMember(Long conversationId, Long userId) {
         if (!memberRepository.existsByConversationIdAndUserId(conversationId, userId))
@@ -320,6 +359,28 @@ public class ChatService {
         return dto;
     }
 
+    @Transactional
+    public ChatMessageDto saveCallLogMessage(Long conversationId, Long callerId, String content) {
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        User caller = callerId != null ? userRepository.findById(callerId).orElse(null) : null;
+        Message message = messageRepository.save(Message.builder()
+                .conversation(conversation)
+                .sender(caller)
+                .content(content)
+                .messageType(MessageType.SYSTEM)
+                .build());
+        ChatMessageDto dto = toDto(message);
+        List<String> usernames = memberRepository.findByConversationId(conversationId).stream()
+                .map(member -> member.getUser().getUsername()).toList();
+        afterCommit(() -> {
+            messagingTemplate.convertAndSend("/topic/conversation/" + conversationId, dto);
+            for (String username : usernames)
+                messagingTemplate.convertAndSendToUser(username, "/queue/chat-events", dto);
+        });
+        return dto;
+    }
+
     @Transactional(readOnly = true)
     public List<ChatMessageDto> searchMessages(Long id, Long actor, String keyword) {
         requireMember(id, actor);
@@ -364,7 +425,7 @@ public class ChatService {
         }
     }
 
-    private static final Set<String> EMOJIS = Set.of("👍", "❤️", "😂", "😮", "😢");
+    private static final Set<String> EMOJIS = Set.of("👍", "❤️", "🥰", "😂", "😮", "😢", "😡");
 
     @Transactional
     public ChatMessageDto react(Long messageId, Long actor, String emoji) {

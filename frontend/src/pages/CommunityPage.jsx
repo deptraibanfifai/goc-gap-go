@@ -24,7 +24,12 @@ export default function CommunityPage() {
   const [section, setSection] = useState('feed');
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('goc_gap_go_theme') || 'light');
-  const toggleTheme = () => setTheme(previous => { const next = previous === 'light' ? 'dark' : 'light'; localStorage.setItem('goc_gap_go_theme', next); return next; });
+  const toggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('goc_gap_go_theme', next);
+    setTheme(next);
+    window.dispatchEvent(new Event('goc-theme-change'));
+  };
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }); }, [section]);
 
@@ -114,6 +119,7 @@ export default function CommunityPage() {
         <nav aria-label="Điều hướng chính" className="social-top-nav">
           <button type="button" className={section === 'feed' ? 'selected' : ''} onClick={() => setSection('feed')} aria-label="Bảng tin" title="Bảng tin"><Home size={24} /></button>
           <button type="button" className={['connections', 'discover'].includes(section) ? 'selected' : ''} onClick={() => setSection('connections')} aria-label="Bạn bè" title="Bạn bè"><UsersRound size={24} />{incoming.length > 0 && <i className="social-badge">{incoming.length}</i>}</button>
+          <button type="button" className={section === 'discover' ? 'selected' : ''} onClick={() => setSection('discover')} aria-label="Khám phá" title="Khám phá"><Heart size={23} /></button>
         </nav>
         <div className="social-top-actions"><Link to="/chat" title="Mở Messenger" aria-label="Mở Messenger"><MessageCircle size={23} /></Link>
           <div className="social-account-menu"><button type="button" className="social-top-avatar" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Mở menu tài khoản"><img src={user?.avatarUrl} alt="" /><ChevronDown size={13} /></button>
@@ -134,7 +140,7 @@ export default function CommunityPage() {
         <main className="social-main">
           {error && <p className="community-error" role="alert">{error}</p>}
           {section === 'feed' && <>
-            <div className="social-section-heading"><div><span>GÓC GẶP GỠ</span><h1>Bảng tin</h1><p>Chia sẻ câu chuyện của bạn và làm quen qua những điều chung.</p></div></div>
+            <div className="social-section-heading"><div><span>GÓC GẶP GỠ</span><h1>Một lời chào.<br />Một kết nối mới.</h1><p>Chia sẻ câu chuyện của bạn và làm quen qua những điều chung.</p></div></div>
             <CommunityFeed key={feedVersion} user={user} onError={setError} />
           </>}
           {section === 'discover' && <section className="community-discovery" id="community-people">

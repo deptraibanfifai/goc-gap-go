@@ -13,6 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Comparator;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 
@@ -25,10 +32,10 @@ public class CommunityService {
     private final FriendshipRepository friendships;
     private final UserRepository users;
     private final CommunityMediaStorage media;
+    private final MeetingProfileRepository profiles;
 
     private User member(Long id) {
-        return users.findById(id).filter(user -> user.getRole() == Role.ROLE_USER
-                && user.getStatus() == UserStatus.ACTIVE)
+        return users.findById(id).filter(user -> user.getStatus() == UserStatus.ACTIVE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản không được tham gia cộng đồng"));
     }
 
@@ -54,16 +61,42 @@ public class CommunityService {
         return new CommunityPostDto(post.getId(), author.getId(), author.getFullName(), author.getUsername(),
                 author.getAvatarUrl(), post.getContent(), post.getCreatedAt(),
                 likes.countByPost_Id(post.getId()), comments.countByPost_Id(post.getId()),
-                myReaction != null, post.getMediaUrl(), post.getMediaType(), post.getUpdatedAt(), myReaction);
+                myReaction != null, post.getMediaUrl(), post.getMediaType(), post.getUpdatedAt(), myReaction,
+                author.getRole().name());
     }
 
     @Transactional(readOnly = true)
     public List<CommunityPostDto> feed(Long viewer, int page) {
         member(viewer);
-        return posts.findAllByOrderByCreatedAtDescIdDesc(PageRequest.of(Math.max(0, page), 10)).stream()
+        int safePage = Math.max(0, page);
+        // Rerank a small, recent pool. Older pages keep chronological access to the full archive.
+        if (safePage >= 10) return posts.findAllByOrderByCreatedAtDescIdDesc(PageRequest.of(safePage, 10)).stream()
                 .filter(post -> post.getAuthor().getStatus() == UserStatus.ACTIVE
                         && !blocked(viewer, post.getAuthor().getId()))
                 .map(post -> toPost(post, viewer)).toList();
+        Set<String> interests = profiles.findById(viewer).map(MeetingProfile::getInterests).stream()
+                .filter(value -> value != null && !value.isBlank())
+                .flatMap(value -> Arrays.stream(value.toLowerCase(Locale.ROOT).split(",")))
+                .map(String::trim).filter(value -> value.length() >= 2).collect(Collectors.toSet());
+        LocalDateTime now = LocalDateTime.now();
+        List<CommunityPost> ranked = posts.findAllByOrderByCreatedAtDescIdDesc(PageRequest.of(0, 100)).stream()
+                .filter(post -> post.getAuthor().getStatus() == UserStatus.ACTIVE
+                        && !blocked(viewer, post.getAuthor().getId()))
+                .sorted(Comparator.comparingDouble((CommunityPost post) ->
+                        recommendationScore(post, interests, now)).reversed().thenComparing(CommunityPost::getId, Comparator.reverseOrder()))
+                .toList();
+        return ranked.stream().skip((long) safePage * 10).limit(10).map(post -> toPost(post, viewer)).toList();
+    }
+
+    private double recommendationScore(CommunityPost post, Set<String> interests, LocalDateTime now) {
+        long hours = Math.max(0, Duration.between(post.getCreatedAt(), now).toHours());
+        double recency = 40.0 / (1 + hours / 24.0);
+        String content = post.getContent() == null ? "" : post.getContent().toLowerCase(Locale.ROOT);
+        long overlap = interests.stream().filter(content::contains).limit(3).count();
+        double engagement = Math.min(12, likes.countByPost_Id(post.getId()) + comments.countByPost_Id(post.getId()) * 2);
+        // Editorial posts from the admin are visible to everyone, with a bounded boost.
+        double editorial = post.getAuthor().getRole() == Role.ROLE_ADMIN ? 8 : 0;
+        return recency + overlap * 7 + engagement + editorial;
     }
 
     @Transactional
@@ -100,7 +133,7 @@ public class CommunityService {
     @Transactional(readOnly = true)
     public List<CommunityPostDto> postsByAuthor(Long viewer, Long authorId, int page) {
         member(viewer);
-        User author = users.findById(authorId).filter(u -> u.getRole() == Role.ROLE_USER && u.getStatus() == UserStatus.ACTIVE)
+        User author = users.findById(authorId).filter(u -> u.getStatus() == UserStatus.ACTIVE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (blocked(viewer, author.getId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         return posts.findByAuthor_IdOrderByCreatedAtDescIdDesc(authorId, PageRequest.of(Math.max(0, page), 10))

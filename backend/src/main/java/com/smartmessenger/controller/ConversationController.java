@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/api/conversations")
@@ -20,6 +22,19 @@ import java.util.Map;
 public class ConversationController {
 
     private final ChatService chatService;
+
+    @PostMapping(value = "/{id}/wallpaper", consumes = "multipart/form-data")
+    public Map<String, String> wallpaper(@PathVariable Long id, @RequestParam("file") MultipartFile file,
+                                         @AuthenticationPrincipal UserDetailsImpl principal) throws IOException {
+        return Map.of("wallpaperUrl", chatService.updateWallpaper(id, principal.getId(), file));
+    }
+
+    @DeleteMapping("/{id}/wallpaper")
+    public ResponseEntity<Void> clearWallpaper(@PathVariable Long id,
+                                               @AuthenticationPrincipal UserDetailsImpl principal) {
+        chatService.clearWallpaper(id, principal.getId());
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping
     public ResponseEntity<List<ConversationDto>> getMyConversations(@AuthenticationPrincipal UserDetailsImpl userDetails) {

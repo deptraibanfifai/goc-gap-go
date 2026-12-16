@@ -2,6 +2,9 @@
 -- SMART MESSENGER DATABASE SCHEMA (MySQL 8.x)
 -- ====================================================================
 
+-- The MySQL CLI may default to latin1 even when the database uses utf8mb4.
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS goc_gap_go_db
 CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
@@ -36,6 +39,14 @@ CREATE TABLE IF NOT EXISTS pending_registrations (
     attempts INT NOT NULL DEFAULT 0,
     sent_at TIMESTAMP NOT NULL,
     expires_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    email VARCHAR(254) PRIMARY KEY,
+    code_hash VARCHAR(100) NOT NULL,
+    sent_at DATETIME NOT NULL,
+    expires_at DATETIME NOT NULL,
+    attempts INT NOT NULL DEFAULT 0
 );
 
 -- Một cặp chỉ có một trạng thái quan hệ. Hai ID được lưu theo thứ tự tăng dần.
@@ -103,6 +114,7 @@ CREATE TABLE IF NOT EXISTS conversations (
     type ENUM('DIRECT', 'GROUP') NOT NULL,
     title VARCHAR(100),                         -- Tên nhóm (NULL đối với chat 1-1)
     theme_color VARCHAR(20) DEFAULT '#0284c7',  -- Một mã HEX hoặc hai mã HEX phân tách bằng dấu phẩy
+    wallpaper_url VARCHAR(250),
     created_by BIGINT,                          -- User ID người tạo
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL

@@ -7,6 +7,7 @@ import com.smartmessenger.model.User;
 import com.smartmessenger.model.UserStatus;
 import com.smartmessenger.repository.MeetingProfileRepository;
 import com.smartmessenger.repository.UserRepository;
+import com.smartmessenger.repository.FriendshipRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

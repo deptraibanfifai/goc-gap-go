@@ -23,15 +23,51 @@ export const ChatProvider = ({ children }) => {
   const fetchConversations = useCallback(async () => {
     if (!user) return;
     try {
-      const res = await api.get('/conversations');
-      setConversations(res.data);
-      setActiveConversation(previous => previous
-        ? res.data.find(conversation => conversation.id === previous.id) || previous
-        : res.data[0] || null);
+      const [convRes, friendsRes] = await Promise.all([
+        api.get('/conversations'),
+        api.get('/friends').catch(() => ({ data: [] }))
+      ]);
+      const convList = convRes.data || [];
+      const acceptedFriends = (friendsRes.data || []).filter(item => item.status === 'ACCEPTED');
+
+      // Tự động tạo conversation stub cho những bạn bè chưa có cuộc trò chuyện
+      // để họ luôn hiển thị ngay trong danh sách nhắn tin như Messenger
+      const existingPartnerIds = new Set(
+        convList
+          .filter(c => c.type === 'DIRECT')
+          .flatMap(c => c.members || [])
+          .filter(m => m.id !== user.id)
+          .map(m => m.id)
+      );
+
+      const friendStubs = acceptedFriends
+        .filter(f => !existingPartnerIds.has(f.userId))
+        .map(f => ({
+          id: `direct-user-${f.userId}`,
+          type: 'DIRECT',
+          title: f.fullName,
+          unreadCount: 0,
+          themeColor: '#1877f2',
+          createdAt: null,
+          lastMessage: null,
+          targetUserId: f.userId,
+          isFriendStub: true,
+          members: [
+            { id: user.id, fullName: user.fullName, username: user.username, avatarUrl: user.avatarUrl },
+            { id: f.userId, fullName: f.fullName, username: f.username, avatarUrl: f.avatarUrl }
+          ]
+        }));
+
+      const mergedList = [...convList, ...friendStubs];
+      setConversations(mergedList);
+      setActiveConversation(previous => {
+        if (!previous) return mergedList[0] || null;
+        return mergedList.find(conversation => String(conversation.id) === String(previous.id)) || previous;
+      });
     } catch (err) {
       console.error('Lỗi khi tải danh sách cuộc trò chuyện:', err);
     }
-  }, [user?.id]);
+  }, [user]);
 
   // Lắng nghe sự kiện Online/Offline
   useEffect(() => {
@@ -134,6 +170,14 @@ export const ChatProvider = ({ children }) => {
   useEffect(() => {
     if (!activeConversation || !user) return;
 
+    // Nếu là friend stub chưa có conversation trên server
+    if (activeConversation.isFriendStub) {
+      setMessages([]);
+      setLoadingMessages(false);
+      setTypingUsers({});
+      return;
+    }
+
     let isMounted = true;
     setLoadingMessages(true);
     setMessages([]);
@@ -165,6 +209,12 @@ export const ChatProvider = ({ children }) => {
       );
     });
 
+    const settingsSub = wsService.subscribe(`/topic/conversation-settings/${activeConversation.id}`, ({ wallpaperUrl }) => {
+      const apply = conv => conv && conv.id === activeConversation.id ? { ...conv, wallpaperUrl: wallpaperUrl || null } : conv;
+      setActiveConversation(apply);
+      setConversations(previous => previous.map(apply));
+    });
+
     const typingSub = wsService.subscribe(`/topic/typing/${activeConversation.id}`, (event) => {
       if (String(event.userId) === String(user.id)) return;
       if (event.conversationId != null && String(event.conversationId) !== String(activeConversation.id)) return;
@@ -185,16 +235,34 @@ export const ChatProvider = ({ children }) => {
     return () => {
       isMounted = false;
       if (sub) sub.unsubscribe();
+      settingsSub.unsubscribe();
       typingSub.unsubscribe();
       window.clearInterval(typingExpiry);
     };
   }, [activeConversation?.id, user?.id, markActiveRead]);
 
   // Gửi tin nhắn
-  const sendMessage = (content, type = 'TEXT', replyToId = null) => {
+  const sendMessage = async (content, type = 'TEXT', replyToId = null) => {
     if (!activeConversation || !user || !content.trim()) return false;
 
-    return wsService.sendMessage(activeConversation.id, user.id, content.trim(), type, replyToId);
+    let convId = activeConversation.id;
+
+    // Nếu đây là friend stub chưa được lưu trong bảng conversation
+    if (activeConversation.isFriendStub) {
+      try {
+        const partner = activeConversation.members?.find(m => m.id !== user.id);
+        const res = await api.post(`/conversations/direct/${partner.id}`);
+        const realConv = res.data;
+        convId = realConv.id;
+        setConversations(prev => [realConv, ...prev.filter(c => c.id !== activeConversation.id)]);
+        setActiveConversation(realConv);
+      } catch (err) {
+        console.error('Không khởi tạo được cuộc trò chuyện:', err);
+        return false;
+      }
+    }
+
+    return wsService.sendMessage(convId, user.id, content.trim(), type, replyToId);
   };
 
   const sendTyping = useCallback((typing, conversationId = activeIdRef.current) =>

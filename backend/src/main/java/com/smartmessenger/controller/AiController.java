@@ -8,11 +8,14 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.smartmessenger.security.UserDetailsImpl;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/ai")
@@ -20,6 +23,19 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 public class AiController {
 
     private final AiService aiService;
+    @Value("${app.ai.provider:ollama}") private String provider;
+    @Value("${app.ai.model:qwen3:1.7b}") private String model;
+
+    @GetMapping("/config")
+    public Map<String, String> config() {
+        return Map.of("provider", provider, "model", model);
+    }
+
+    @PostMapping("/post-draft")
+    public ResponseEntity<AiResponseDto> draft(@RequestBody Map<String, String> body,
+                                               @AuthenticationPrincipal UserDetailsImpl principal) {
+        return ResponseEntity.ok(aiService.draftCommunityPost(body.get("topic")));
+    }
 
     @PostMapping("/chat")
     public ResponseEntity<AiResponseDto> chatWithAi(@Valid @RequestBody AiChatRequest request,

@@ -28,11 +28,6 @@ export default function LoginPage() {
     }
   };
 
-  const fillDemoAccount = (u, p) => {
-    setUsername(u);
-    setPassword(p);
-  };
-
   const handleGoogle = async (credential) => {
     setError('');
     const res = await googleLogin(credential);
@@ -42,14 +37,15 @@ export default function LoginPage() {
 
   return (
     <div className="auth-scene">
-      <div className="auth-glass">
+      <div className="auth-glass auth-card">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="w-14 h-14 bg-gradient-to-tr from-sky-500 to-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-3 shadow-lg shadow-sky-500/30">
+          <div className="auth-logo">
             <img src="/images/goc-gap-go-logo.svg" className="w-14 h-14 rounded-2xl" alt="" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Góc Gặp Gỡ</h1>
-          <p className="text-xs text-slate-500 mt-1">Đăng nhập để khám phá cộng đồng và gặp gỡ bạn mới</p>
+          <p className="auth-eyebrow">GÓC GẶP GỠ</p>
+          <h1 className="text-2xl font-bold text-slate-800">Chào mừng trở lại</h1>
+          <p className="text-xs text-slate-500 mt-1">Đăng nhập để kết nối với cộng đồng của bạn</p>
         </div>
 
         {/* Error Alert */}
@@ -63,7 +59,7 @@ export default function LoginPage() {
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">Email hoặc tên đăng nhập</label>
+            <label className="auth-label text-xs font-semibold text-slate-700 block mb-1">Email hoặc tên đăng nhập</label>
             <div className="relative">
               <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
               <input
@@ -71,13 +67,14 @@ export default function LoginPage() {
                 placeholder="Email hoặc username..."
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 focus:bg-white outline-none transition"
+                autoComplete="username"
+                className="auth-input w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none transition"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">Mật khẩu</label>
+            <label className="auth-label text-xs font-semibold text-slate-700 block mb-1">Mật khẩu</label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
               <input
@@ -85,7 +82,8 @@ export default function LoginPage() {
                 placeholder="Nhập mật khẩu..."
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 focus:bg-white outline-none transition"
+                autoComplete="current-password"
+                className="auth-input w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none transition"
               />
             </div>
           </div>
@@ -93,47 +91,22 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-bold rounded-xl hover:opacity-95 transition shadow-md shadow-sky-500/25 flex items-center justify-center space-x-2 disabled:opacity-50"
+            className="auth-submit w-full py-2.5 text-white text-xs font-bold rounded-xl transition flex items-center justify-center space-x-2 disabled:opacity-50"
           >
             <span>{loading ? 'Đang đăng nhập...' : 'Đăng nhập'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
+        <Link to="/forgot-password" className="block text-right mt-3 text-xs font-semibold text-[#57C6AC] hover:underline">Quên mật khẩu?</Link>
+
 
         <div className="mt-3"><GoogleSignIn onCredential={handleGoogle} disabled={loading} /></div>
-
-        {/* Demo Fast Account Quick Buttons */}
-        <div className="mt-6 pt-4 border-t border-slate-100">
-          <p className="text-[11px] font-semibold text-slate-400 text-center uppercase tracking-wider mb-2">
-            Tài khoản dùng thử nhanh (Demo)
-          </p>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <button
-              onClick={() => fillDemoAccount('sinhvien1', 'password123')}
-              className="px-2 py-1.5 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-700 rounded-lg text-[11px] font-medium transition"
-            >
-              Dev 1 (User)
-            </button>
-            <button
-              onClick={() => fillDemoAccount('sinhvien2', 'password123')}
-              className="px-2 py-1.5 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-700 rounded-lg text-[11px] font-medium transition"
-            >
-              Dev 2 (User)
-            </button>
-            <button
-              onClick={() => fillDemoAccount('admin', 'password123')}
-              className="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] font-medium transition border border-amber-200"
-            >
-              Admin
-            </button>
-          </div>
-        </div>
 
         {/* Link to Register */}
         <p className="text-center text-xs text-slate-500 mt-6">
           Chưa có tài khoản?{' '}
-          <Link to="/register" className="text-sky-600 font-bold hover:underline">
+          <Link to="/register" className="auth-link font-bold hover:underline">
             Đăng ký ngay
           </Link>
         </p>

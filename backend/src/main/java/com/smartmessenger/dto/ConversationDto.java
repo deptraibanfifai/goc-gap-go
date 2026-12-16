@@ -19,6 +19,7 @@ public class ConversationDto {
     private ConversationType type;
     private String title;
     private String themeColor;
+    private String wallpaperUrl;
     private Long createdBy;
     private Long ownerId;
     private List<UserDto> members;
@@ -32,6 +33,7 @@ public class ConversationDto {
                 .type(conv.getType())
                 .title(conv.getTitle())
                 .themeColor(conv.getThemeColor())
+                .wallpaperUrl(conv.getWallpaperUrl())
                 .createdBy(conv.getCreatedBy() != null ? conv.getCreatedBy().getId() : null)
                 .members(members)
                 .lastMessage(lastMessage)

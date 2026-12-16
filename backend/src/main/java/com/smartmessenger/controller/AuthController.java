@@ -18,6 +18,19 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.smartmessenger.service.PasswordResetService passwordResets;
+
+    @PostMapping("/password/forgot")
+    public ResponseEntity<Map<String, String>> forgot(@RequestBody Map<String, String> body) {
+        passwordResets.request(body.get("email"));
+        return ResponseEntity.ok(Map.of("message", "Nếu email có tài khoản, mã khôi phục đã được gửi."));
+    }
+
+    @PostMapping("/password/reset")
+    public ResponseEntity<Map<String, String>> reset(@RequestBody Map<String, String> body) {
+        passwordResets.confirm(body.get("email"), body.get("code"), body.get("password"));
+        return ResponseEntity.ok(Map.of("message", "Đã đổi mật khẩu. Hãy đăng nhập lại."));
+    }
 
     @PostMapping("/register")
     public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequest request) {

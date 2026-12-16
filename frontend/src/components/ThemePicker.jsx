@@ -4,8 +4,8 @@ import { getChatTheme } from '../utils/chatTheme';
 import { X, Check } from 'lucide-react';
 
 const PRESETS = [
-  { name: 'Xanh mặc định', value: '#0284c7' },
-  { name: 'Tím Direct', value: '#514cff' },
+  { name: 'Xanh Facebook', value: '#57C6AC' },
+  { name: 'Tím', value: '#514cff' },
   { name: 'Tím chàm', value: '#6366f1' },
   { name: 'Xanh lục', value: '#059669' },
   { name: 'Hồng đậm', value: '#e11d48' },
@@ -55,7 +55,7 @@ export default function ThemePicker({ currentColor, onClose }) {
                 disabled={saving}
                 onClick={() => handleSelect(value)}
                 style={{ background: theme.background, color: theme.text }}
-                className="aspect-square rounded-2xl flex items-center justify-center shadow-md hover:scale-105 transition transform disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700"
+                className="aspect-square rounded-2xl flex items-center justify-center shadow-md hover:scale-105 transition transform disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#57C6AC]"
                 title={name}
                 aria-label={name}
                 aria-pressed={selected}

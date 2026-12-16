@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Lock, User, UserCheck, AlertCircle, ArrowRight } from 'lucide-react';
 import GoogleSignIn from '../components/GoogleSignIn';
 import './AuthGlass.css';
+import MailSetupNotice from '../components/MailSetupNotice';
 
 export default function RegisterPage() {
   const [username, setUsername] = useState('');
@@ -52,7 +53,7 @@ export default function RegisterPage() {
       <div className="auth-glass">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="w-14 h-14 bg-gradient-to-tr from-sky-500 to-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-3 shadow-lg shadow-sky-500/30">
+          <div className="w-14 h-14 bg-[#57C6AC] rounded-2xl flex items-center justify-center text-white mx-auto mb-3 shadow-lg shadow-[#57C6AC]/30">
             <img src="/images/goc-gap-go-logo.svg" className="w-14 h-14 rounded-2xl" alt="" />
           </div>
           <h1 className="text-2xl font-bold text-slate-800">Tham gia cộng đồng</h1>
@@ -67,6 +68,7 @@ export default function RegisterPage() {
           </div>
         )}
 
+        <MailSetupNotice />
         {/* Register Form */}
         {step === 'details' ? <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
@@ -78,7 +80,7 @@ export default function RegisterPage() {
                 placeholder="VD: Nguyễn Văn A..."
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 focus:bg-white outline-none transition"
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#57C6AC] focus:bg-white outline-none transition"
               />
             </div>
           </div>
@@ -87,7 +89,7 @@ export default function RegisterPage() {
             <label className="text-xs font-semibold text-slate-700 block mb-1">Email</label>
             <input type="email" required maxLength={254} autoComplete="email"
               placeholder="ban@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2.5 border rounded-xl text-xs focus:ring-2 focus:ring-sky-500 outline-none transition" />
+              className="w-full px-4 py-2.5 border rounded-xl text-xs focus:ring-2 focus:ring-[#57C6AC] outline-none transition" />
           </div>
 
           <div>
@@ -99,7 +101,7 @@ export default function RegisterPage() {
                 placeholder="VD: nguyenvana..."
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 focus:bg-white outline-none transition"
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#57C6AC] focus:bg-white outline-none transition"
               />
             </div>
           </div>
@@ -113,7 +115,7 @@ export default function RegisterPage() {
                 placeholder="Tối thiểu 6 ký tự..."
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-sky-500 focus:bg-white outline-none transition"
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#57C6AC] focus:bg-white outline-none transition"
               />
             </div>
           </div>
@@ -121,20 +123,20 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-bold rounded-xl hover:opacity-95 transition shadow-md shadow-sky-500/25 flex items-center justify-center space-x-2 disabled:opacity-50 mt-2"
+            className="w-full py-2.5 bg-[#57C6AC] hover:bg-[#318F79] text-white text-xs font-bold rounded-xl transition shadow-md shadow-[#57C6AC]/25 flex items-center justify-center space-x-2 disabled:opacity-50 mt-2"
           >
             <span>{loading ? 'Đang tạo tài khoản...' : 'Đăng ký ngay'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form> : <form onSubmit={handleVerify} className="space-y-4">
-          <p className="text-sm text-slate-700">Nhập mã 6 chữ số đã gửi tới <strong>{email}</strong>. Mã có hiệu lực 10 phút.</p>
+          <p className="text-sm text-slate-700">Nhập mã xác minh 6 chữ số cho <strong>{email}</strong>. Mã có hiệu lực 10 phút. Nếu bật chế độ local, xem mã trong terminal backend.</p>
           <input type="text" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
             autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)}
-            placeholder="Mã xác minh" className="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-sky-500" />
-          <button disabled={loading} className="w-full py-2.5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-bold rounded-xl disabled:opacity-50">
+            placeholder="Mã xác minh" className="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#57C6AC]" />
+          <button disabled={loading} className="w-full py-2.5 bg-[#57C6AC] hover:bg-[#318F79] text-white text-xs font-bold rounded-xl disabled:opacity-50">
             {loading ? 'Đang xác minh...' : 'Xác minh và tạo tài khoản'}
           </button>
-          <button type="button" onClick={() => { setStep('details'); setCode(''); }} className="text-xs text-sky-700 hover:underline">Sửa thông tin hoặc gửi lại mã</button>
+          <button type="button" onClick={() => { setStep('details'); setCode(''); }} className="text-xs text-[#57C6AC] hover:underline">Sửa thông tin hoặc gửi lại mã</button>
         </form>}
 
         <div className="mt-5 text-center text-xs text-slate-500">Google</div>
@@ -143,7 +145,7 @@ export default function RegisterPage() {
         {/* Link to Login */}
         <p className="text-center text-xs text-slate-500 mt-6">
           Đã có tài khoản?{' '}
-          <Link to="/login" className="text-sky-600 font-bold hover:underline">
+          <Link to="/login" className="text-[#57C6AC] font-bold hover:underline">
             Đăng nhập
           </Link>
         </p>

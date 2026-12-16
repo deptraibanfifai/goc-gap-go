@@ -6,5 +6,5 @@ public record CommunityPostDto(Long id, Long authorId, String authorName, String
                                String avatarUrl, String content, LocalDateTime createdAt,
                                long likes, long comments, boolean likedByMe,
                                String mediaUrl, String mediaType, LocalDateTime updatedAt,
-                               String myReaction) {
+                               String myReaction, String authorRole) {
 }

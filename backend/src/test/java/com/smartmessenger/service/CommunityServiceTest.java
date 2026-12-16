@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -24,6 +25,7 @@ class CommunityServiceTest {
     @Mock FriendshipRepository friendships;
     @Mock UserRepository users;
     @Mock CommunityMediaStorage media;
+    @Mock MeetingProfileRepository profiles;
     @InjectMocks CommunityService service;
 
     private User person(long id) {
@@ -43,6 +45,20 @@ class CommunityServiceTest {
         assertEquals("Chào cộng đồng", result.content());
         assertEquals(1L, result.authorId());
         verify(posts).saveAndFlush(argThat(post -> post.getAuthor().getId().equals(1L)));
+    }
+
+    @Test
+    void feedIncludesNonfriendsAndEditorialPostsAndRanksRelevantContent() {
+        User admin = person(3L); admin.setRole(Role.ROLE_ADMIN);
+        when(users.findById(1L)).thenReturn(Optional.of(person(1L)));
+        when(profiles.findById(1L)).thenReturn(Optional.of(MeetingProfile.builder().interests("cà phê").build()));
+        LocalDateTime recent = LocalDateTime.now().minusMinutes(2);
+        var unrelated = CommunityPost.builder().id(11L).author(person(2L)).content("Bài mới").createdAt(recent).build();
+        var editorial = CommunityPost.builder().id(10L).author(admin).content("Gợi ý ghép đôi và cà phê")
+                .createdAt(recent.minusHours(1)).build();
+        when(posts.findAllByOrderByCreatedAtDescIdDesc(any())).thenReturn(List.of(unrelated, editorial));
+        var feed = service.feed(1L, 0);
+        assertEquals(List.of(10L, 11L), feed.stream().map(item -> item.id()).toList());
     }
 
     @Test

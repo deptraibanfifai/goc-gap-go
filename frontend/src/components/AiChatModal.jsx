@@ -8,6 +8,7 @@ const welcome = 'Xin chào! Bạn muốn làm gì?';
 
 export default function AiChatModal({ onClose }) {
   const [prompt, setPrompt] = useState('');
+  const [provider, setProvider] = useState(null);
   const [messages, setMessages] = useState([{ id: 0, sender: 'ai', text: welcome }]);
   const [loading, setLoading] = useState(false);
   const nextId = useRef(1);
@@ -37,6 +38,10 @@ export default function AiChatModal({ onClose }) {
       dialog.removeEventListener('keydown', onKey);
       previousFocus?.focus();
     };
+  }, []);
+
+  useEffect(() => {
+    api.get('/ai/config').then(({ data }) => setProvider(data)).catch(() => setProvider(null));
   }, []);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, loading]);
@@ -85,10 +90,14 @@ export default function AiChatModal({ onClose }) {
       <section ref={dialogRef} className="ai-chat-dialog" role="dialog" aria-modal="true" aria-label="Trợ lý Thông minh AI">
         <header className="ai-chat-heading">
           <span className="ai-chat-logo"><Bot size={24} /></span>
-          <div><h2>Trợ lý Thông minh AI <span>Groq</span></h2><p>Hỏi đáp và hỗ trợ cùng Smart Messenger</p></div>
+          <div><h2>Trợ lý AI</h2><p>{provider ? `${provider.provider} · ${provider.model}` : 'Đang tải thông tin model…'}</p></div>
           <button type="button" className="ai-chat-close" onClick={onClose} aria-label="Đóng trợ lý AI"><X size={22} /></button>
         </header>
         <div className="ai-chat-messages" role="log" aria-label="Cuộc trò chuyện với AI" aria-live="polite" aria-relevant="additions text">
+          {messages.length === 1 && <div className="ai-chat-suggestions">
+            <button type="button" onClick={() => sendQuestion('Gợi ý lời mời gặp mặt thân thiện')}>Gợi ý lời mời gặp mặt</button>
+            <button type="button" onClick={() => sendQuestion('Lên ý tưởng cho buổi đọc sách cuối tuần')}>Ý tưởng buổi đọc sách</button>
+          </div>}
           {messages.map(message => <div key={message.id} className={`ai-chat-row ${message.sender === 'user' ? 'is-user' : 'is-ai'}`}>
             {message.sender === 'ai' && <span className="ai-chat-avatar" aria-hidden="true"><Bot size={17} /></span>}
             <div className="ai-chat-message-stack">
