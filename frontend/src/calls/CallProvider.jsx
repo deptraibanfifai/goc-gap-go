@@ -62,7 +62,15 @@ export default function CallProvider({ children }) {
     if (conversation?.type !== 'DIRECT') { setNotice('Hiện hỗ trợ gọi riêng giữa hai người.'); return; }
     const person = conversation.members?.find(member => member.id !== user.id);
     if (!person) return;
-    try { await engine.start(conversation, { ...person, name: person.nickname || person.fullName }, mode); }
+    try {
+      // Accepted friends can appear in the inbox as local stubs until a chat exists.
+      // Calls need a persisted numeric conversation ID for the backend signal DTO.
+      const hasPersistedId = Number.isSafeInteger(Number(conversation.id)) && Number(conversation.id) > 0;
+      const callConversation = hasPersistedId
+        ? conversation
+        : (await api.post(`/conversations/direct/${conversation.targetUserId || person.id}`)).data;
+      await engine.start(callConversation, { ...person, name: person.nickname || person.fullName }, mode);
+    }
     catch (error) { setNotice(engine.message(error)); }
   };
 
