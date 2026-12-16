@@ -43,7 +43,7 @@ export default function AiSummaryModal({ conversationId, onClose }) {
       <div className="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-100 flex flex-col max-h-[80vh]">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-lg bg-[#57C6AC] flex items-center justify-center text-white shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-[#c65a20] flex items-center justify-center text-white shadow-sm">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
@@ -58,7 +58,7 @@ export default function AiSummaryModal({ conversationId, onClose }) {
 
         <div className="flex-1 overflow-y-auto my-4 p-4 bg-slate-50 rounded-xl border border-slate-100 min-h-[150px]">
           {loading ? (
-            <div className="flex flex-col items-center justify-center h-full py-8 text-[#57C6AC] space-y-2">
+            <div className="flex flex-col items-center justify-center h-full py-8 text-[#c65a20] space-y-2">
               <Sparkles className="w-6 h-6 animate-spin" />
               <p className="text-xs font-medium">AI đang đọc lịch sử tin nhắn và tổng hợp...</p>
             </div>
@@ -78,7 +78,7 @@ export default function AiSummaryModal({ conversationId, onClose }) {
           <button
             onClick={handleCopy}
             disabled={loading || !summary || !!error}
-            className="flex items-center space-x-1 text-xs font-medium text-slate-600 hover:text-[#57C6AC] transition disabled:opacity-40"
+            className="flex items-center space-x-1 text-xs font-medium text-slate-600 hover:text-[#c65a20] transition disabled:opacity-40"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Đã sao chép' : 'Sao chép nội dung'}</span>
@@ -86,7 +86,7 @@ export default function AiSummaryModal({ conversationId, onClose }) {
 
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-white bg-[#57C6AC] hover:bg-[#318F79] rounded-xl transition shadow-sm"
+            className="px-4 py-2 text-xs font-semibold text-white bg-[#c65a20] hover:bg-[#a84718] rounded-xl transition shadow-sm"
           >
             Đóng
           </button>

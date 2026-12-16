@@ -4,18 +4,18 @@ import { getChatTheme } from '../utils/chatTheme';
 import { X, Check } from 'lucide-react';
 
 const PRESETS = [
-  { name: 'Xanh Facebook', value: '#57C6AC' },
-  { name: 'Tím', value: '#514cff' },
-  { name: 'Tím chàm', value: '#6366f1' },
-  { name: 'Xanh lục', value: '#059669' },
-  { name: 'Hồng đậm', value: '#e11d48' },
-  { name: 'Hồng đào', value: '#ff9a9e,#fad0c4' },
-  { name: 'Tím hồng', value: '#a18cd1,#fbc2eb' },
-  { name: 'Cam hồng', value: '#fad0c4,#ffd1ff' },
-  { name: 'Xanh lá', value: '#d4fc79,#96e6a1' },
-  { name: 'Xanh biển', value: '#84fab0,#8fd3f4' },
-  { name: 'Xanh hồng', value: '#a8edea,#fed6e3' },
-  { name: 'Tím nhạt', value: '#cd9cf2,#f6f3ff' },
+  { name: 'Cam đất', value: '#c65a20' },
+  { name: 'Nâu ấm', value: '#8b5e3c' },
+  { name: 'Cam mật ong', value: '#d88742' },
+  { name: 'Đỏ gạch', value: '#b64e32' },
+  { name: 'Kem đào', value: '#f1c9a8' },
+  { name: 'Cam hoàng hôn', value: '#d88742,#f3c9a8' },
+  { name: 'Đất nung', value: '#b64e32,#e89a68' },
+  { name: 'Cà phê sữa', value: '#8b5e3c,#d9b18f' },
+  { name: 'Đào nhẹ', value: '#f3c9a8,#fff0e3' },
+  { name: 'Cam kem', value: '#e89a68,#fff4e9' },
+  { name: 'Hồng đất', value: '#c47a69,#f1c9a8' },
+  { name: 'Cát sáng', value: '#c99d70,#f7e4cf' },
 ];
 
 export default function ThemePicker({ currentColor, onClose }) {
@@ -55,7 +55,7 @@ export default function ThemePicker({ currentColor, onClose }) {
                 disabled={saving}
                 onClick={() => handleSelect(value)}
                 style={{ background: theme.background, color: theme.text }}
-                className="aspect-square rounded-2xl flex items-center justify-center shadow-md hover:scale-105 transition transform disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#57C6AC]"
+                className="aspect-square rounded-2xl flex items-center justify-center shadow-md hover:scale-105 transition transform disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c65a20]"
                 title={name}
                 aria-label={name}
                 aria-pressed={selected}

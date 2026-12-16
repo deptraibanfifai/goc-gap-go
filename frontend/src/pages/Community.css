@@ -142,9 +142,9 @@ html:has(.social-community), body:has(.social-community), body:has(.social-commu
 .community-search input { width: 100%; background: transparent; border: 0; outline: none; font-size: 14px; color: var(--fb-text); }
 .community-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 .community-card { overflow: hidden; }
-.community-card-cover { height: 96px; display: flex; justify-content: flex-end; padding: 5px 22px; background: linear-gradient(120deg, var(--gg-accent), #392747); color: rgba(255, 255, 255, .6); font-size: 65px; border-radius: 8px 8px 0 0; }
-.community-card:nth-child(3n+2) .community-card-cover { background: linear-gradient(120deg, #392747, #57C6AC); }
-.community-card:nth-child(3n+3) .community-card-cover { background: linear-gradient(120deg, #392747, #57C6AC); }
+.community-card-cover { height: 96px; display: flex; justify-content: flex-end; padding: 5px 22px; background: linear-gradient(120deg, var(--gg-accent), #8b5e3c); color: rgba(255, 255, 255, .6); font-size: 65px; border-radius: 8px 8px 0 0; }
+.community-card:nth-child(3n+2) .community-card-cover { background: linear-gradient(120deg, #8b5e3c, #c65a20); }
+.community-card:nth-child(3n+3) .community-card-cover { background: linear-gradient(120deg, #8b5e3c, #c65a20); }
 .community-avatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 3px solid var(--fb-card); margin: -38px 0 0 16px; position: relative; background: #e4e6eb; }
 .community-card-body { padding: 6px 16px 16px; }
 .community-card-body h3 { margin: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -266,7 +266,7 @@ html:has(.social-community), body:has(.social-community), body:has(.social-commu
 .social-profile-topbar > a { color: var(--fb-text-2); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
 .social-profile-topbar > a:hover { color: var(--fb-blue); }
 .social-user-profile { max-width: none; }
-.social-profile-cover { height: clamp(150px, 21vw, 280px); border-radius: 8px 8px 0 0; background: linear-gradient(120deg, var(--gg-accent), #392747); }
+.social-profile-cover { height: clamp(150px, 21vw, 280px); border-radius: 8px 8px 0 0; background: linear-gradient(120deg, var(--gg-accent), #8b5e3c); }
 .social-profile-identity { display: flex; gap: 18px; align-items: end; padding: 0 22px 16px; border-radius: 0 0 8px 8px; background: var(--fb-card); border: 1px solid var(--fb-border); border-top: 0; flex-wrap: wrap; }
 .social-profile-identity h1 { font-size: 26px; margin: 0; color: var(--fb-text); }
 .social-profile-identity p { margin: 3px 0; color: var(--fb-text-2); }
@@ -392,13 +392,13 @@ html:has(.social-community), body:has(.social-community), body:has(.social-commu
 .community-page .community-card-cover,
 .community-page .community-card:nth-child(n) .community-card-cover {
   background: radial-gradient(ellipse at 18% 20%, rgba(87,198,172,.42), transparent 58%),
-              linear-gradient(125deg, #392747, #5a3b66 65%, #392747);
+              linear-gradient(125deg, #8b5e3c, #b87545 65%, #8b5e3c);
   color: #F8F5F1;
 }
 :root:not([data-glass-theme="dark"]) .community-page :is(.social-profile-cover,.community-card-cover) {
   background: radial-gradient(ellipse at 18% 20%, rgba(87,198,172,.48), transparent 58%),
               linear-gradient(125deg, #dbcbd6, #f1d7bf);
-  color: #271F33;
+  color: #342317;
 }
 .community-page .social-profile-standalone,
 .community-page .social-profile-body { min-width: 0; }
@@ -412,7 +412,7 @@ html:has(.social-community), body:has(.social-community), body:has(.social-commu
   .community-page .social-profile-topbar { display: flex; flex-wrap: wrap; gap: 8px; height: auto; min-height: 60px; }
   .community-page .social-profile-topbar a { min-height: 44px; }
 }
-.community-page .community-request button { min-height: 44px; padding: 8px 12px; background: #57C6AC; color: #171321; border-radius: 12px; font-size: 13px; font-weight: 650; }
+.community-page .community-request button { min-height: 44px; padding: 8px 12px; background: #c65a20; color: #171321; border-radius: 12px; font-size: 13px; font-weight: 650; }
 .community-page .community-request button + button { background: var(--gg-strong); color: var(--gg-ink); border: 1px solid var(--gg-line); }
 .community-page .community-request button:disabled { opacity: .5; }
 @media(max-width:760px) {

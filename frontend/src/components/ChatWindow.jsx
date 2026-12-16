@@ -182,7 +182,7 @@ export default function ChatWindow({ onBack }) {
     return other ? onlineUserIds.has(other.id) : false;
   };
 
-  const themeColor = activeConversation.themeColor || '#1877f2';
+  const themeColor = activeConversation.themeColor || '#c65a20';
   const chatTheme = getChatTheme(themeColor);
   const otherMember = activeConversation.members?.find((m) => m.id !== user?.id);
   const avatar = activeConversation.type === 'GROUP'
@@ -287,7 +287,7 @@ export default function ChatWindow({ onBack }) {
         {searchResults && <p className="chat-results-count" role="status">{searchResults.length} tin nhắn phù hợp</p>}
         {loadingMessages ? (
           <div className="flex items-center justify-center h-full">
-            <div className="w-6 h-6 border-2 border-[#1877f2] border-t-transparent rounded-full animate-spin"></div>
+            <div className="w-6 h-6 border-2 border-[#c65a20] border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : (searchResults || messages).length === 0 ? (
           <div className="text-center py-16 text-slate-400">

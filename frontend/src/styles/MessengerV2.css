@@ -1,49 +1,26 @@
 /* Messenger: plum and emerald liquid glass. Scoped tokens also reach body portals
    only while the Messenger screen is mounted. User conversation colors stay inline. */
 body:has(.messenger-v2) {
-  --m-bg: rgba(255, 250, 245, .38);
-  --m-bg-hover: rgba(255, 255, 255, .48);
-  --m-bg-active: rgba(49, 150, 122, .15);
-  --m-bg-secondary: rgba(255, 250, 246, .80);
-  --m-border: rgba(86, 61, 91, .18);
-  --m-text: #271F33;
-  --m-text-secondary: #625568;
-  --m-text-placeholder: #706275;
-  --m-blue: #216C59;
-  --m-blue-dark: #195444;
-  --m-online: #26755F;
-  --m-amber: #86521E;
-  --m-glass: rgba(255, 249, 244, .46);
-  --m-dialog: rgba(250, 242, 235, .82);
-  --m-field: rgba(255, 252, 249, .76);
-  --m-highlight: rgba(255, 255, 255, .82);
-  --m-shadow: 0 16px 44px rgba(65, 38, 64, .10), inset 0 1px 0 var(--m-highlight);
-  --m-ground: radial-gradient(ellipse at 12% 24%, #57c6ac38, transparent 48%), radial-gradient(ellipse at 90% 80%, #f5b66b40, transparent 48%), linear-gradient(135deg, #F6F0EB, #eadfe7 60%, #F6F0EB);
-  --m-wallpaper-tint: rgba(246, 240, 235, .15);
-  --m-radius-bubble: 20px;
-  --m-radius-card: 16px;
-  --m-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --m-bg:rgba(255,250,246,.8); --m-bg-hover:#fff4e9; --m-bg-active:#fcebdc;
+  --m-bg-secondary:#fffdfa; --m-border:#f0dfd1; --m-text:#342317;
+  --m-text-secondary:#806b59; --m-text-placeholder:#a18b79;
+  --m-blue:#c65a20; --m-blue-dark:#a84718; --m-online:#378152; --m-amber:#a84718;
+  --m-glass:#fff; --m-dialog:#fffaf6; --m-field:#fffdfa; --m-highlight:#fff;
+  --m-shadow:0 16px 44px rgba(99,51,10,.1),inset 0 1px 0 var(--m-highlight);
+  --m-ground:radial-gradient(ellipse at 12% 24%,#f8e6d5,transparent 48%),radial-gradient(ellipse at 90% 80%,#f5e9de,transparent 48%),linear-gradient(135deg,#FFFAF6,#fff7f0 60%,#FFFAF6);
+  --m-wallpaper-tint:rgba(255,250,246,.15); --m-radius-bubble:20px; --m-radius-card:16px;
+  --m-font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
+/* Persisted dark preferences also use the current warm light palette. */
 :root[data-glass-theme="dark"] body:has(.messenger-v2) {
-  --m-bg: rgba(39, 28, 49, .30);
-  --m-bg-hover: rgba(248, 245, 241, .10);
-  --m-bg-active: rgba(87, 198, 172, .15);
-  --m-bg-secondary: rgba(48, 34, 59, .90);
-  --m-border: rgba(248, 245, 241, .16);
-  --m-text: #F8F5F1;
-  --m-text-secondary: #D0C4D7;
-  --m-text-placeholder: #BFB0CA;
-  --m-blue: #57C6AC;
-  --m-blue-dark: #79D9C0;
-  --m-online: #57C6AC;
-  --m-amber: #F5B66B;
-  --m-glass: rgba(57, 39, 71, .34);
-  --m-dialog: rgba(39, 27, 49, .79);
-  --m-field: rgba(23, 19, 33, .74);
-  --m-highlight: rgba(248, 245, 241, .24);
-  --m-shadow: 0 16px 44px rgba(9, 5, 17, .24), inset 0 1px 0 var(--m-highlight);
-  --m-ground: radial-gradient(ellipse at 8% 22%, #57c6ac30, transparent 43%), radial-gradient(ellipse at 86% 83%, #f5b66b20, transparent 42%), radial-gradient(ellipse at 65% 12%, #68457866, transparent 50%), linear-gradient(125deg, #171321, #392747 58%, #171321);
-  --m-wallpaper-tint: rgba(23, 19, 33, .18);
+  --m-bg:rgba(255,250,246,.85); --m-bg-hover:#fff4e9; --m-bg-active:#fcebdc;
+  --m-bg-secondary:#fffdfa; --m-border:#f0dfd1; --m-text:#342317;
+  --m-text-secondary:#806b59; --m-text-placeholder:#a18b79;
+  --m-blue:#c65a20; --m-blue-dark:#a84718; --m-online:#378152; --m-amber:#a84718;
+  --m-glass:#fff; --m-dialog:#fffaf6; --m-field:#fffdfa; --m-highlight:#fff;
+  --m-shadow:0 16px 44px rgba(99,51,10,.1),inset 0 1px 0 var(--m-highlight);
+  --m-ground:radial-gradient(ellipse at 12% 24%,#f8e6d5,transparent 48%),radial-gradient(ellipse at 90% 80%,#f5e9de,transparent 48%),linear-gradient(135deg,#FFFAF6,#fff7f0 60%,#FFFAF6);
+  --m-wallpaper-tint:rgba(255,250,246,.15);
 }
 .messenger-glass.messenger-v2 {
   padding: 16px; gap: 12px; height: 100dvh;
@@ -811,7 +788,7 @@ body:has(.messenger-v2) :is(.messenger-dialog, .glass-emoji-panel) :focus-visibl
 .messenger-v2 .ai-chat-dialog :is(.ai-chat-heading, .ai-chat-composer) { border-color: var(--m-border); }
 .messenger-v2 .ai-chat-dialog button { min-height: 44px; min-width: 44px; }
 .messenger-v2 .ai-chat-dialog .ai-chat-composer button,
-body:has(.messenger-v2) .messenger-dialog .profile-primary { background: #57C6AC; color: #171321; }
+body:has(.messenger-v2) .messenger-dialog .profile-primary { background: #c65a20; color: #171321; }
 body:has(.messenger-v2) .messenger-dialog :is(.profile-secondary, .messenger-dialog-heading button, blockquote) { background: var(--m-bg-active); color: var(--m-text); }
 body:has(.messenger-v2) .messenger-dialog .profile-text-button { color: var(--m-blue); }
 body:has(.messenger-v2) .glass-emoji-panel :is(header, label) { border-color: var(--m-border); }
@@ -837,8 +814,8 @@ body:has(.messenger-v2) .glass-emoji-grid { grid-template-columns: repeat(6, min
   .messenger-v2 .chat-composer form { min-height: 96px; }
 }
 .messenger-v2 .fixed.inset-0 form button[type="submit"],
-.messenger-v2 .fixed.inset-0 button.bg-\[\#57C6AC\] { background: #57C6AC; color: #171321; }
-.messenger-v2 .fixed.inset-0 :is(.text-\[\#57C6AC\],.text-blue-600) { color: var(--m-blue); }
+.messenger-v2 .fixed.inset-0 button.bg-\[\#c65a20\] { background: #c65a20; color: #171321; }
+.messenger-v2 .fixed.inset-0 :is(.text-\[\#c65a20\],.text-blue-600) { color: var(--m-blue); }
 /* Dense information needs a stronger glass layer over live messages. */
 .messenger-v2 .chat-info { background: rgba(250,242,235,.94); backdrop-filter: blur(24px) saturate(125%); }
 :root[data-glass-theme="dark"] .messenger-v2 .chat-info { background: rgba(39,27,49,.94); }

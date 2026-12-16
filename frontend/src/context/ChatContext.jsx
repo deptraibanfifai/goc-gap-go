@@ -47,7 +47,7 @@ export const ChatProvider = ({ children }) => {
           type: 'DIRECT',
           title: f.fullName,
           unreadCount: 0,
-          themeColor: '#1877f2',
+          themeColor: '#c65a20',
           createdAt: null,
           lastMessage: null,
           targetUserId: f.userId,

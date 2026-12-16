@@ -63,10 +63,19 @@
 .auth-card .auth-submit:hover,
 .auth-card button[type="submit"]:hover { background: #a84718; }
 .auth-card .auth-link,
-.auth-card a.text-\[\#57C6AC\] { color: #ad4819; }
+.auth-card a.text-\[\#c65a20\] { color: #ad4819; }
 .auth-card .auth-error { color: #a83e28; }
 .auth-card .google-signin-v2 { margin-top: 14px; }
 .auth-card .google-signin-v2 > div { max-width: 100%; }
+.auth-demo { margin-top: 20px; padding-top: 17px; border-top: 1px solid #f0dfd1; }
+.auth-demo-title { margin: 0 0 10px; color: #72543d; text-align: center; font-size: 11px; font-weight: 750; letter-spacing: .04em; }
+.auth-demo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.auth-demo-grid button { min-width: 0; min-height: 58px; display: grid; align-content: center; gap: 3px; padding: 7px 4px; border: 1px solid #f0dfd1; border-radius: 10px; background: #fffaf6; color: #72482e; cursor: pointer; }
+.auth-demo-grid button:hover { border-color: #d9a17c; background: #fff0e3; }
+.auth-demo-grid button strong { font-size: 10px; font-weight: 700; }
+.auth-demo-grid button span { color: #9a7e68; font-size: 10px; }
+.auth-demo-hint { margin: 9px 0 0; color: #a18b79; text-align: center; font-size: 10px; }
+.auth-card a { color: #ad4819; }
 .auth-card p { line-height: 1.6; }
 @media (max-width: 480px) {
   .auth-scene { padding: 14px; }

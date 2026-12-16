@@ -98,10 +98,26 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <Link to="/forgot-password" className="block text-right mt-3 text-xs font-semibold text-[#57C6AC] hover:underline">Quên mật khẩu?</Link>
+        <Link to="/forgot-password" className="block text-right mt-3 text-xs font-semibold text-[#c65a20] hover:underline">Quên mật khẩu?</Link>
 
 
         <div className="mt-3"><GoogleSignIn onCredential={handleGoogle} disabled={loading} /></div>
+
+        <div className="auth-demo">
+          <p className="auth-demo-title">Tài khoản demo</p>
+          <div className="auth-demo-grid">
+            <button type="button" disabled={loading} onClick={() => { setUsername('sinhvien1'); setPassword('password123'); }}>
+              <strong>Người dùng 1</strong><span>sinhvien1</span>
+            </button>
+            <button type="button" disabled={loading} onClick={() => { setUsername('sinhvien2'); setPassword('password123'); }}>
+              <strong>Người dùng 2</strong><span>sinhvien2</span>
+            </button>
+            <button type="button" disabled={loading} onClick={() => { setUsername('admin'); setPassword('password123'); }}>
+              <strong>Quản trị viên</strong><span>admin</span>
+            </button>
+          </div>
+          <p className="auth-demo-hint">Chọn tài khoản để điền nhanh thông tin đăng nhập.</p>
+        </div>
 
         {/* Link to Register */}
         <p className="text-center text-xs text-slate-500 mt-6">

@@ -54,7 +54,7 @@ export default function NewGroupModal({ onClose }) {
       <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-100 flex flex-col max-h-[85vh]">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center space-x-2">
-            <Users className="w-5 h-5 text-[#57C6AC]" />
+            <Users className="w-5 h-5 text-[#c65a20]" />
             <h3 className="text-sm font-bold text-slate-800">Tạo nhóm trò chuyện mới</h3>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
@@ -76,7 +76,7 @@ export default function NewGroupModal({ onClose }) {
               placeholder="VD: Nhóm Đồ Án Cơ Sở 4..."
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full mt-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#57C6AC] focus:bg-white outline-none"
+              className="w-full mt-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#c65a20] focus:bg-white outline-none"
             />
           </div>
 
@@ -93,7 +93,7 @@ export default function NewGroupModal({ onClose }) {
                     type="button"
                     onClick={() => toggleSelect(u.id)}
                     className={`w-full min-w-0 flex items-center justify-between p-2 rounded-xl text-left transition ${
-                      isChecked ? 'bg-[#57C6AC]/15 text-[#176b58] border border-[#57C6AC]/50' : 'hover:bg-slate-50'
+                      isChecked ? 'bg-[#c65a20]/15 text-[#973e16] border border-[#c65a20]/50' : 'hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex min-w-0 flex-1 items-center space-x-2.5">
@@ -105,7 +105,7 @@ export default function NewGroupModal({ onClose }) {
                     </div>
                     <div
                       className={`w-5 h-5 shrink-0 rounded-md flex items-center justify-center border ${
-                        isChecked ? 'bg-[#57C6AC] border-[#57C6AC] text-[#171321]' : 'border-slate-300'
+                        isChecked ? 'bg-[#c65a20] border-[#c65a20] text-[#171321]' : 'border-slate-300'
                       }`}
                     >
                       {isChecked && <Check className="w-3.5 h-3.5" />}
@@ -127,7 +127,7 @@ export default function NewGroupModal({ onClose }) {
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#57C6AC] hover:bg-[#318F79] rounded-xl transition shadow-sm disabled:opacity-50"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#c65a20] hover:bg-[#a84718] rounded-xl transition shadow-sm disabled:opacity-50"
             >
               {loading ? 'Đang tạo...' : 'Tạo nhóm'}
             </button>

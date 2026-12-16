@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
     } catch (failure) { setError(failure.response?.data?.message || 'Không xử lý được yêu cầu.'); }
     finally { setBusy(false); }
   };
-  return <div className="auth-scene"><div className="auth-glass">
+  return <div className="auth-scene"><div className="auth-glass auth-card">
     <h1 className="text-2xl font-bold text-slate-800 mb-3">Quên mật khẩu</h1>
     <p className="text-sm text-slate-500 mb-5">Nhập email đã đăng ký để nhận mã đổi mật khẩu. Tài khoản demo chưa có email cần bổ sung email trước.</p>
     <MailSetupNotice />
@@ -34,8 +34,8 @@ export default function ForgotPasswordPage() {
     {step !== 'done' && <form onSubmit={submit} className="space-y-3">
       <label className="block text-sm">Email<input type="email" required value={email} onChange={event => setEmail(event.target.value)} disabled={step === 'confirm'} className="w-full p-3 rounded-xl border mt-1" /></label>
       {step === 'confirm' && <><label className="block text-sm">Mã 6 số<input required inputMode="numeric" pattern="[0-9]{6}" value={code} onChange={event => setCode(event.target.value)} className="w-full p-3 rounded-xl border mt-1" /></label><label className="block text-sm">Mật khẩu mới<input type="password" required minLength={8} maxLength={72} value={password} onChange={event => setPassword(event.target.value)} className="w-full p-3 rounded-xl border mt-1" /></label></>}
-      <button className="w-full p-3 rounded-xl bg-[#57C6AC] hover:bg-[#318F79] text-white" disabled={busy}>{busy ? 'Đang xử lý...' : step === 'request' ? 'Gửi mã' : 'Đổi mật khẩu'}</button>
+      <button className="w-full p-3 rounded-xl bg-[#c65a20] hover:bg-[#a84718] text-white" disabled={busy}>{busy ? 'Đang xử lý...' : step === 'request' ? 'Gửi mã' : 'Đổi mật khẩu'}</button>
     </form>}
-    <Link className="block text-center mt-5 text-[#57C6AC]" to="/login">Về trang đăng nhập</Link>
+    <Link className="block text-center mt-5 text-[#c65a20]" to="/login">Về trang đăng nhập</Link>
   </div></div>;
 }

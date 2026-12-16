@@ -1,33 +1,19 @@
 /* Liquid Glass: additive surface layer. Existing app settings and content stay intact. */
 :root {
-  --lg-bg: #edf2fb;
-  --lg-ink: #18283e;
-  --lg-muted: #69798d;
-  --lg-card: rgba(255,255,255,.60);
-  --lg-card-strong: rgba(255,255,255,.85);
-  --lg-line: rgba(255,255,255,.82);
-  --lg-field: rgba(255,255,255,.58);
-  --lg-hover: rgba(255,255,255,.72);
-  --lg-accent: #3875eb;
-  --lg-soft: rgba(75,126,245,.11);
-  --lg-shadow: 0 16px 46px rgba(51,76,123,.08), inset 0 1px 0 rgba(255,255,255,.92), inset 0 -1px 0 rgba(255,255,255,.35);
-  --lg-backdrop: radial-gradient(ellipse at 7% 10%, #d5edff 0, transparent 42%), radial-gradient(ellipse at 90% 22%, #e5dcff 0, transparent 44%), radial-gradient(ellipse at 60% 95%, #d4f2f1 0, transparent 50%), #edf2fb;
-  color-scheme: light;
+  --lg-bg:#FFFAF6; --lg-ink:#342317; --lg-muted:#937E6E;
+  --lg-card:#fff; --lg-card-strong:#fffdfa; --lg-line:#f0dfd1;
+  --lg-field:#fffdfa; --lg-hover:#fff4e9; --lg-accent:#c65a20;
+  --lg-soft:rgba(191,83,29,.12); --lg-shadow:0 18px 52px rgba(99,51,10,.1),inset 0 1px 0 rgba(255,255,255,.9);
+  --lg-backdrop:radial-gradient(ellipse at 12% 15%,#f8e6d5 0,transparent 40%),radial-gradient(ellipse at 90% 88%,#f5e9de 0,transparent 42%),#FFFAF6;
+  color-scheme:light;
 }
 :root[data-glass-theme="dark"] {
-  --lg-bg: #101824;
-  --lg-ink: #eaf1ff;
-  --lg-muted: #a9b7cc;
-  --lg-card: rgba(30,43,64,.66);
-  --lg-card-strong: rgba(37,51,75,.94);
-  --lg-line: rgba(200,219,255,.16);
-  --lg-field: rgba(8,19,36,.40);
-  --lg-hover: rgba(150,182,242,.12);
-  --lg-accent: #94b8ff;
-  --lg-soft: rgba(126,167,255,.17);
-  --lg-shadow: 0 20px 60px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(255,255,255,.035);
-  --lg-backdrop: radial-gradient(ellipse at 4% 10%, #18354f 0, transparent 43%), radial-gradient(ellipse at 95% 20%, #312a52 0, transparent 46%), radial-gradient(ellipse at 55% 100%, #173b40 0, transparent 55%), #101824;
-  color-scheme: dark;
+  --lg-bg:#FFFAF6; --lg-ink:#342317; --lg-muted:#937E6E;
+  --lg-card:#fff; --lg-card-strong:#fffdfa; --lg-line:#f0dfd1;
+  --lg-field:#fffdfa; --lg-hover:#fff4e9; --lg-accent:#c65a20;
+  --lg-soft:rgba(191,83,29,.12); --lg-shadow:0 18px 52px rgba(99,51,10,.1),inset 0 1px 0 rgba(255,255,255,.9);
+  --lg-backdrop:radial-gradient(ellipse at 12% 15%,#f8e6d5 0,transparent 40%),radial-gradient(ellipse at 90% 88%,#f5e9de 0,transparent 42%),#FFFAF6;
+  color-scheme:light;
 }
 body { background: var(--lg-bg); color: var(--lg-ink); }
 button, a, input, textarea { -webkit-tap-highlight-color: transparent; }

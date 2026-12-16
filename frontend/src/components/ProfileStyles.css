@@ -41,7 +41,7 @@
 .messenger-dialog :is(h2,h3,label,p,.profile-hint,.profile-intro p) { color: var(--gg-ink); }
 .messenger-dialog :is(input,textarea,select) { background: var(--gg-strong); border-color: var(--gg-line); color: var(--gg-ink); font-size: 16px; }
 .messenger-dialog :is(.profile-avatar-preview,.profile-secondary,.messenger-dialog-heading button,.contact-profile blockquote) { background: var(--lg-soft); color: var(--gg-ink); }
-.messenger-dialog .profile-primary { background: #57C6AC; color: #171321; }
+.messenger-dialog .profile-primary { background: #c65a20; color: #171321; }
 .messenger-dialog .profile-text-button { color: var(--gg-accent); }
 .messenger-dialog button { min-height: 44px; }
 .messenger-dialog :focus-visible { outline: 2px solid var(--gg-accent); outline-offset: 2px; }
