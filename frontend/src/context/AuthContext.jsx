@@ -47,6 +47,8 @@ export const AuthProvider = ({ children }) => {
         errorMsg = error.response.data.message;
       } else if (error.response?.data?.error) {
         errorMsg = error.response.data.error;
+      } else if (error.message?.includes('VITE_API_BASE_URL')) {
+        errorMsg = error.message;
       }
       return {
         success: false,
@@ -88,7 +90,10 @@ export const AuthProvider = ({ children }) => {
       const { data } = await api.post('/auth/google', { credential });
       return saveSession(data);
     } catch (error) {
-      return { success: false, message: errorMessage(error, 'Đăng nhập Google thất bại.') };
+      const message = error.message?.includes('VITE_API_BASE_URL')
+        ? error.message
+        : errorMessage(error, 'Đăng nhập Google thất bại.');
+      return { success: false, message };
     } finally { setLoading(false); }
   };
 

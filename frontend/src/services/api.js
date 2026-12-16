@@ -1,7 +1,10 @@
 import axios from 'axios';
+import { API_BASE_URL, API_CONFIGURATION_ERROR } from './backendConfig.js';
 
 const api = axios.create({
-  baseURL: '/api',
+  // In production this points directly at the public backend. Without the
+  // variable, local Vite development continues through vite.config.js's proxy.
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -10,6 +13,7 @@ const api = axios.create({
 // Interceptor đính kèm JWT token vào header của mọi request
 api.interceptors.request.use(
   (config) => {
+    if (API_CONFIGURATION_ERROR) return Promise.reject(new Error(API_CONFIGURATION_ERROR));
     const token = localStorage.getItem('smart_messenger_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

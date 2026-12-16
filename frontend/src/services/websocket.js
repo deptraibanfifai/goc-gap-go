@@ -1,4 +1,5 @@
 import { Client } from '@stomp/stompjs';
+import { getWebSocketUrl } from './backendConfig.js';
 
 class WebSocketService {
   constructor() {
@@ -15,10 +16,15 @@ class WebSocketService {
     }
 
     const token = localStorage.getItem('smart_messenger_token');
+    const brokerURL = getWebSocketUrl();
+    if (!brokerURL) {
+      console.error('Thiếu VITE_API_BASE_URL: không thể kết nối WebSocket tới backend.');
+      return;
+    }
 
     let currentClient;
     currentClient = new Client({
-      brokerURL: `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws-native`,
+      brokerURL,
       connectHeaders: {
         Authorization: `Bearer ${token}`,
       },
