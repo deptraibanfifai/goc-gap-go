@@ -6,6 +6,10 @@
   --gg-accent: #BF531D;
   --gg-accent-ink: #973E16;
   --gg-amber: #A84718;
+  --gg-hover: #fff4e9;
+  --gg-cover-a: #e5c3a4;
+  --gg-cover-b: #fff0e3;
+  --gg-cover-ink: #72543d;
   --gg-glass: #FFFFFF;
   --gg-strong: #FFFDFA;
   --gg-line: #F0DFD1;
@@ -18,18 +22,19 @@
   --lg-shadow: 0 18px 52px rgba(54,30,60,.12),inset 0 1px 0 var(--gg-shine);
   color-scheme: light;
 }
-/* Persisted theme preferences use the new cream palette too. */
+/* Warm dark mode: the switch changes the full application palette while keeping the same brand. */
 :root[data-glass-theme="dark"] {
-  --gg-ground:#FFFAF6; --gg-ink:#342317; --gg-muted:#937E6E;
-  --gg-accent:#BF531D; --gg-accent-ink:#973E16; --gg-amber:#A84718;
-  --gg-glass:#FFFFFF; --gg-strong:#FFFDFA; --gg-line:#F0DFD1; --gg-shine:rgba(255,255,255,.9);
-  --gg-scene:radial-gradient(ellipse at 12% 15%,#f8e6d5,transparent 40%),radial-gradient(ellipse at 90% 88%,#f5e9de,transparent 42%),linear-gradient(130deg,#FFFAF6,#fff7f0 60%,#FFFAF6);
+  --gg-ground:#21170f; --gg-ink:#fff3e6; --gg-muted:#d2b8a0;
+  --gg-accent:#ef8850; --gg-accent-ink:#ffd0ad; --gg-amber:#ffad7d;
+  --gg-hover:#3a291c; --gg-cover-a:#593b28; --gg-cover-b:#8a4b2a; --gg-cover-ink:#fff3e6;
+  --gg-glass:#302217; --gg-strong:#3b2a1d; --gg-line:rgba(243,211,185,.17); --gg-shine:rgba(255,243,230,.12);
+  --gg-scene:radial-gradient(ellipse at 12% 15%,rgba(191,83,29,.2),transparent 40%),radial-gradient(ellipse at 90% 88%,rgba(128,72,38,.18),transparent 42%),linear-gradient(130deg,#21170f,#2a1b12 60%,#21170f);
   --lg-bg:var(--gg-ground); --lg-ink:var(--gg-ink); --lg-muted:var(--gg-muted);
   --lg-card:var(--gg-glass); --lg-card-strong:var(--gg-strong); --lg-line:var(--gg-line);
-  --lg-field:var(--gg-strong); --lg-hover:#fff4e9; --lg-accent:var(--gg-accent);
-  --lg-soft:rgba(191,83,29,.12); --lg-backdrop:var(--gg-scene);
-  --lg-shadow:0 18px 52px rgba(99,51,10,.1),inset 0 1px 0 var(--gg-shine);
-  color-scheme:light;
+  --lg-field:var(--gg-strong); --lg-hover:var(--gg-hover); --lg-accent:var(--gg-accent);
+  --lg-soft:rgba(239,136,80,.16); --lg-backdrop:var(--gg-scene);
+  --lg-shadow:0 18px 52px rgba(0,0,0,.24),inset 0 1px 0 var(--gg-shine);
+  color-scheme:dark;
 }
 body { background: var(--gg-ground); color: var(--gg-ink); font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
 :where(.auth-scene,.community-page.social-community,.glass-admin,.social-profile-standalone) { background: var(--gg-scene); color: var(--gg-ink); }
@@ -47,10 +52,10 @@ body { background: var(--gg-ground); color: var(--gg-ink); font-family: 'Plus Ja
 :where(.auth-scene,.community-page,.glass-admin,.messenger-dialog,.ai-chat-dialog) :is(.text-slate-800,.text-slate-700,.text-slate-600,.text-slate-500,.text-slate-400) { color: var(--gg-ink); }
 :where(.auth-scene,.community-page,.glass-admin,.messenger-dialog,.ai-chat-dialog) :is(.text-rose-600,.text-red-600) { color: var(--gg-amber); }
 :where(.auth-scene,.community-page,.glass-admin,.messenger-dialog,.ai-chat-dialog) :is(.bg-slate-50,.bg-slate-100,.bg-white) { background: var(--gg-strong); }
-.community-page.social-community { --fb-blue: var(--gg-accent); --fb-blue-hover: var(--gg-accent); --fb-blue-soft: var(--lg-soft); --fb-bg: transparent; --fb-card: var(--gg-glass); --fb-border: var(--gg-line); --fb-text: var(--gg-ink); --fb-text-2: var(--gg-muted); --fb-hover: var(--lg-hover); --fb-shadow: var(--lg-shadow); }
+.community-page.social-community { --fb-blue: var(--gg-accent); --fb-blue-hover: var(--gg-accent-ink); --fb-blue-soft: var(--lg-soft); --fb-bg: var(--gg-ground); --fb-card: var(--gg-glass); --fb-border: var(--gg-line); --fb-text: var(--gg-ink); --fb-text-2: var(--gg-muted); --fb-hover: var(--gg-hover); --fb-shadow: var(--lg-shadow); }
 .community-page.social-community .community-topbar { background: var(--gg-glass); border-bottom: 1px solid var(--gg-line); backdrop-filter: blur(16px); }
 .community-page .social-top-nav button.selected, .community-page .social-left > button.active { color: var(--gg-accent-ink); background: var(--lg-soft); }
-.community-page .community-action, .community-page .community-compose-bottom button, .auth-scene button[type="submit"], .glass-admin button[type="submit"] { background: #c65a20; color: #fff; border: 1px solid var(--gg-line); border-radius: 14px; box-shadow: 0 5px 16px #00000018; }
+.community-page .community-action, .community-page .community-compose-bottom button, .auth-scene button[type="submit"], .glass-admin button[type="submit"] { background: var(--gg-accent); color: #fff; border: 1px solid var(--gg-line); border-radius: 14px; box-shadow: 0 5px 16px #00000018; }
 .community-page .community-quiet, .community-page .social-top-actions > a, .community-page .social-top-avatar { background: var(--gg-glass); color: var(--gg-ink); border-color: var(--gg-line); }
 .glass-admin { background: var(--gg-scene); }
 .glass-admin :is(.bg-white,.bg-slate-50) { color: var(--gg-ink); }
@@ -68,31 +73,31 @@ body { background: var(--gg-ground); color: var(--gg-ink); font-family: 'Plus Ja
 @media (prefers-reduced-motion: reduce) { :where(.auth-scene,.community-page,.glass-admin) * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 /* The WebRTC window shares the palette without touching the call engine. */
 .glass-call-backdrop { background: rgba(73,44,24,.38); }
-.glass-call-dialog { background: radial-gradient(ellipse at 12% 0,#fff0e3,transparent 55%),#fffaf6; color: #342317; border: 1px solid #f0dfd1; box-shadow: 0 28px 90px #63330a25; }
-.glass-call-header > span,.glass-call-person p,.glass-call-action { color: #806b59; }
-.glass-call-header i { background: #c65a20; box-shadow: 0 0 12px #c65a2055; }
-.glass-call-stage { background: radial-gradient(circle at 50% 50%,#fff0e3,transparent 68%); }
-.is-video .glass-call-stage { background: #f5e9de; }
-.glass-call-action.accept > svg { background: #c65a20; color: #fff; }
+.glass-call-dialog { background: radial-gradient(ellipse at 12% 0,var(--gg-hover),transparent 55%),var(--gg-ground); color:var(--gg-ink); border:1px solid var(--gg-line); box-shadow:0 28px 90px #00000025; }
+.glass-call-header > span,.glass-call-person p,.glass-call-action { color:var(--gg-muted); }
+.glass-call-header i { background:var(--gg-accent); box-shadow:0 0 12px color-mix(in srgb,var(--gg-accent) 45%,transparent); }
+.glass-call-stage { background:radial-gradient(circle at 50% 50%,var(--gg-hover),transparent 68%); }
+.is-video .glass-call-stage { background:var(--gg-strong); }
+.glass-call-action.accept > svg { background:var(--gg-accent); color:#fff; }
 .glass-call-action.danger > svg { background: #b64e32; color: #fff; }
-.glass-call-action:focus-visible,.glass-call-done:focus-visible { outline: 2px solid #bf531d; outline-offset: 3px; }
+.glass-call-action:focus-visible,.glass-call-done:focus-visible { outline: 2px solid var(--gg-accent); outline-offset: 3px; }
 @media(max-width:390px) { .glass-call-backdrop { padding: 10px; } .glass-call-dialog { max-height: calc(100dvh - 20px); padding: 16px; border-radius: 24px; } .glass-call-controls { gap: 8px; flex-wrap: wrap; } }
 
 /* Shared warm cream and burnt orange visual language used by the admin console. */
 :root { --gg-admin-paper:#fffaf6; --gg-admin-sidebar:#fff0e3; --gg-admin-accent:#c65a20; --gg-admin-line:#f0dfd1; }
-.community-page.social-community { --fb-blue:#bf531d; --fb-blue-hover:#a84718; --fb-blue-soft:#fcebdc; --fb-bg:#fffaf6; --fb-card:#fff; --fb-border:#f0dfd1; --fb-border-strong:#dfb99e; --fb-text:#342317; --fb-text-2:#937e6e; --fb-hover:#fff4e9; --fb-shadow:0 2px 8px #63330a0a; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
-.community-page.social-community .community-topbar { background:#fffdfa; border-bottom-color:#f0dfd1; box-shadow:none; }
+.community-page.social-community { --fb-blue:var(--gg-accent); --fb-blue-hover:var(--gg-accent-ink); --fb-blue-soft:var(--lg-soft); --fb-bg:var(--gg-ground); --fb-card:var(--gg-glass); --fb-border:var(--gg-line); --fb-border-strong:var(--gg-accent); --fb-text:var(--gg-ink); --fb-text-2:var(--gg-muted); --fb-hover:var(--gg-hover); --fb-shadow:var(--lg-shadow); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+.community-page.social-community .community-topbar { background:var(--gg-glass); border-bottom-color:var(--gg-line); box-shadow:none; }
 .community-page.social-community .community-post,.community-page.social-community .community-compose,.community-page.social-community .community-panel,.community-page.social-community .community-card,.community-page.social-community .social-side-card { border-radius:14px; border-color:#f0dfd1; box-shadow:0 2px 8px #63330a08; }
-.community-page.social-community .social-top-nav button.selected::after { background:#c65a20; }
-.community-page.social-community .social-top-nav button.selected,.community-page.social-community .social-left > button.active { color:#973e16; background:#fff0e3; }
-.community-page.social-community .community-action,.community-page.social-community .community-compose-bottom button { background:#c65a20; border-color:#b64d1b; color:#fff; border-radius:9px; }
-.community-page.social-community .community-action:hover,.community-page.social-community .community-compose-bottom button:hover { background:#a84718; }
-.messenger-v2 { --m2-accent:#bf531d; --m2-accent-hover:#a84718; --m2-bg:#fffaf6; --m2-panel:#fff; --m2-line:#f0dfd1; }
-.messenger-glass { background:#fffaf6; color:#342317; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
-.messenger-glass .chat-navbar,.messenger-glass .chat-sidebar,.messenger-glass .chat-header,.messenger-glass .chat-main,.messenger-glass .chat-empty,.messenger-glass .chat-messages { background:#fffdfa; }
-.messenger-glass .chat-navbar,.messenger-glass .chat-sidebar,.messenger-glass .chat-header { border-color:#f0dfd1; }
-.messenger-glass .chat-message-bubble { background:#fff0e3; color:#342317; }
-.messenger-glass .is-mine .chat-message-bubble { background:#c65a20; color:#fff; }
+.community-page.social-community .social-top-nav button.selected::after { background:var(--gg-accent); }
+.community-page.social-community .social-top-nav button.selected,.community-page.social-community .social-left > button.active { color:var(--gg-accent-ink); background:var(--lg-soft); }
+.community-page.social-community .community-action,.community-page.social-community .community-compose-bottom button { background:var(--gg-accent); border-color:var(--gg-accent-ink); color:#fff; border-radius:9px; }
+.community-page.social-community .community-action:hover,.community-page.social-community .community-compose-bottom button:hover { filter:brightness(.92); }
+.messenger-v2 { --m2-accent:var(--gg-accent); --m2-accent-hover:var(--gg-accent-ink); --m2-bg:var(--gg-ground); --m2-panel:var(--gg-glass); --m2-line:var(--gg-line); }
+.messenger-glass { background:var(--gg-ground); color:var(--gg-ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+.messenger-glass .chat-navbar,.messenger-glass .chat-sidebar,.messenger-glass .chat-header,.messenger-glass .chat-main,.messenger-glass .chat-empty,.messenger-glass .chat-messages { background:var(--gg-glass); }
+.messenger-glass .chat-navbar,.messenger-glass .chat-sidebar,.messenger-glass .chat-header { border-color:var(--gg-line); }
+.messenger-glass .chat-message-bubble { background:var(--gg-strong); color:var(--gg-ink); }
+.messenger-glass .is-mine .chat-message-bubble { background:var(--gg-accent); color:#fff; }
 :where(.community-page,.messenger-glass) button:focus-visible,:where(.community-page,.messenger-glass) a:focus-visible { outline-color:#bf531d; }
 /* Mobile Safari zooms the page when a focused text control is below 16px. */
 @media (max-width: 760px) {

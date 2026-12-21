@@ -387,18 +387,12 @@ html:has(.social-community), body:has(.social-community), body:has(.social-commu
   .community-page.social-community .social-top-actions { position: relative; z-index: 1; }
   .community-page.social-community .social-layout { padding-top: 20px; }
 }
-/* Profile and people artwork stays inside the plum/emerald system. */
+/* Profile and discovery covers follow the selected cream or warm-dark theme. */
 .community-page .social-profile-cover,
 .community-page .community-card-cover,
 .community-page .community-card:nth-child(n) .community-card-cover {
-  background: radial-gradient(ellipse at 18% 20%, rgba(87,198,172,.42), transparent 58%),
-              linear-gradient(125deg, #8b5e3c, #b87545 65%, #8b5e3c);
-  color: #F8F5F1;
-}
-:root:not([data-glass-theme="dark"]) .community-page :is(.social-profile-cover,.community-card-cover) {
-  background: radial-gradient(ellipse at 18% 20%, rgba(87,198,172,.48), transparent 58%),
-              linear-gradient(125deg, #dbcbd6, #f1d7bf);
-  color: #342317;
+  background:radial-gradient(ellipse at 18% 20%,color-mix(in srgb,var(--gg-cover-a) 45%,transparent),transparent 58%),linear-gradient(125deg,var(--gg-cover-a),var(--gg-cover-b));
+  color:var(--gg-cover-ink);
 }
 .community-page .social-profile-standalone,
 .community-page .social-profile-body { min-width: 0; }
@@ -412,7 +406,7 @@ html:has(.social-community), body:has(.social-community), body:has(.social-commu
   .community-page .social-profile-topbar { display: flex; flex-wrap: wrap; gap: 8px; height: auto; min-height: 60px; }
   .community-page .social-profile-topbar a { min-height: 44px; }
 }
-.community-page .community-request button { min-height: 44px; padding: 8px 12px; background: #c65a20; color: #171321; border-radius: 12px; font-size: 13px; font-weight: 650; }
+.community-page .community-request button { min-height: 44px; padding: 8px 12px; background: var(--gg-accent); color: #fff; border-radius: 12px; font-size: 13px; font-weight: 650; }
 .community-page .community-request button + button { background: var(--gg-strong); color: var(--gg-ink); border: 1px solid var(--gg-line); }
 .community-page .community-request button:disabled { opacity: .5; }
 @media(max-width:760px) {

@@ -8,12 +8,12 @@
   color-scheme:light;
 }
 :root[data-glass-theme="dark"] {
-  --lg-bg:#FFFAF6; --lg-ink:#342317; --lg-muted:#937E6E;
-  --lg-card:#fff; --lg-card-strong:#fffdfa; --lg-line:#f0dfd1;
-  --lg-field:#fffdfa; --lg-hover:#fff4e9; --lg-accent:#c65a20;
-  --lg-soft:rgba(191,83,29,.12); --lg-shadow:0 18px 52px rgba(99,51,10,.1),inset 0 1px 0 rgba(255,255,255,.9);
-  --lg-backdrop:radial-gradient(ellipse at 12% 15%,#f8e6d5 0,transparent 40%),radial-gradient(ellipse at 90% 88%,#f5e9de 0,transparent 42%),#FFFAF6;
-  color-scheme:light;
+  --lg-bg:#21170f; --lg-ink:#fff3e6; --lg-muted:#d2b8a0;
+  --lg-card:#302217; --lg-card-strong:#3b2a1d; --lg-line:rgba(243,211,185,.17);
+  --lg-field:#3b2a1d; --lg-hover:#3a291c; --lg-accent:#ef8850;
+  --lg-soft:rgba(239,136,80,.16); --lg-shadow:0 18px 52px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,243,230,.12);
+  --lg-backdrop:radial-gradient(ellipse at 12% 15%,rgba(191,83,29,.2) 0,transparent 40%),radial-gradient(ellipse at 90% 88%,rgba(128,72,38,.18) 0,transparent 42%),#21170f;
+  color-scheme:dark;
 }
 body { background: var(--lg-bg); color: var(--lg-ink); }
 button, a, input, textarea { -webkit-tap-highlight-color: transparent; }

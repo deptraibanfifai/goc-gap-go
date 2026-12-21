@@ -4,7 +4,7 @@ import { useCall } from '../calls/CallProvider';
 import EmojiPicker from './EmojiPicker';
 import StickerPicker from './StickerPicker';
 import { stickerContent } from '../utils/stickers';
-import { Phone, Video, ArrowLeft, Activity } from 'lucide-react';
+import { Phone, Video, ArrowLeft, Activity, Moon, Sun } from 'lucide-react';
 import CallPreflight from '../calls/CallPreflight';
 import { useChat } from '../context/ChatContext';
 import { useAuth } from '../context/AuthContext';
@@ -41,6 +41,7 @@ export default function ChatWindow({ onBack }) {
   const [nicknameDraft, setNicknameDraft] = useState('');
   const [nicknameSaving, setNicknameSaving] = useState(false);
   const [wallpaperUrl, setWallpaperUrl] = useState(null);
+  const [darkTheme, setDarkTheme] = useState(() => localStorage.getItem('goc_gap_go_theme') === 'dark');
   const fileRef = useRef(null);
   const inputRef = useRef(null);
   const wallpaperRef = useRef(null);
@@ -48,6 +49,23 @@ export default function ChatWindow({ onBack }) {
   const searchRequestRef = useRef(0);
   const messagesScrollRef = useRef(null);
   const stickToBottomRef = useRef(true);
+
+  useEffect(() => {
+    const syncTheme = () => setDarkTheme(localStorage.getItem('goc_gap_go_theme') === 'dark');
+    window.addEventListener('goc-theme-change', syncTheme);
+    window.addEventListener('storage', syncTheme);
+    return () => {
+      window.removeEventListener('goc-theme-change', syncTheme);
+      window.removeEventListener('storage', syncTheme);
+    };
+  }, []);
+
+  const toggleTheme = () => {
+    const next = darkTheme ? 'light' : 'dark';
+    localStorage.setItem('goc_gap_go_theme', next);
+    setDarkTheme(next === 'dark');
+    window.dispatchEvent(new Event('goc-theme-change'));
+  };
 
   // Run after the loaded messages are rendered, including when switching conversations.
   useLayoutEffect(() => {
@@ -267,6 +285,7 @@ export default function ChatWindow({ onBack }) {
           </div>}
           <button type="button" className={`v2-icon ${preflight ? 'selected' : ''}`} onClick={() => setPreflight(value => !value)} aria-label="Kiểm tra cuộc gọi" title="Kiểm tra mic, camera và kết nối"><Activity size={18} /></button>
           <button type="button" className={`v2-icon ${infoOpen ? 'selected' : ''}`} onClick={() => setInfoOpen(value => !value)} aria-label="Thông tin đoạn chat" aria-expanded={infoOpen}><Info size={19} /></button>
+          <button type="button" className="v2-icon v2-mobile-theme-toggle" onClick={toggleTheme} aria-label={darkTheme ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={darkTheme ? 'Giao diện sáng' : 'Giao diện tối'}>{darkTheme ? <Sun size={18} /> : <Moon size={18} />}</button>
         </div>
       </div>
       {preflight && <CallPreflight onClose={() => setPreflight(false)} />}
