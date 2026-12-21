@@ -94,3 +94,9 @@ body { background: var(--gg-ground); color: var(--gg-ink); font-family: 'Plus Ja
 .messenger-glass .chat-message-bubble { background:#fff0e3; color:#342317; }
 .messenger-glass .is-mine .chat-message-bubble { background:#c65a20; color:#fff; }
 :where(.community-page,.messenger-glass) button:focus-visible,:where(.community-page,.messenger-glass) a:focus-visible { outline-color:#bf531d; }
+/* Mobile Safari zooms the page when a focused text control is below 16px. */
+@media (max-width: 760px) {
+  :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]) {
+    font-size: 16px !important;
+  }
+}
