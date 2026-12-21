@@ -886,3 +886,21 @@ body:has(.messenger-v2) .glass-emoji-grid { grid-template-columns: repeat(6, min
   .ai-chat-dialog { width: 100%; height: var(--messenger-viewport-height, 100dvh); max-height: none; border: 0; border-radius: 0; }
   .ai-chat-composer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 }
+/* iOS Safari resizes and pans the visual viewport when its keyboard opens. */
+@media (max-width: 760px) {
+  body:has(.messenger-v2) { overflow: hidden; overscroll-behavior: none; }
+  .messenger-glass.messenger-v2 {
+    position: fixed;
+    top: var(--messenger-viewport-top, 0px);
+    left: var(--messenger-viewport-left, 0px);
+    width: var(--messenger-viewport-width, 100vw);
+    height: var(--messenger-viewport-height, 100dvh);
+    overflow: hidden;
+  }
+  .messenger-v2 .messenger-layout,
+  .messenger-v2 .chat-main,
+  .messenger-v2 .chat-center,
+  .messenger-v2 .chat-messages { min-height: 0; }
+  .messenger-v2 .chat-center { min-width: 0; }
+  .messenger-v2 .chat-messages { overscroll-behavior: contain; }
+}

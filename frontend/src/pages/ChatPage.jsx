@@ -23,9 +23,26 @@ export default function ChatPage() {
   const [mobileInbox, setMobileInbox] = useState(!requestedId);
   useEffect(() => {
     const viewport = window.visualViewport;
-    const sync = () => document.documentElement.style.setProperty('--messenger-viewport-height', `${viewport?.height || window.innerHeight}px`);
-    sync(); viewport?.addEventListener('resize', sync);
-    return () => { viewport?.removeEventListener('resize', sync); document.documentElement.style.removeProperty('--messenger-viewport-height'); };
+    const root = document.documentElement;
+    const sync = () => {
+      root.style.setProperty('--messenger-viewport-height', `${viewport?.height || window.innerHeight}px`);
+      root.style.setProperty('--messenger-viewport-top', `${viewport?.offsetTop || 0}px`);
+      root.style.setProperty('--messenger-viewport-left', `${viewport?.offsetLeft || 0}px`);
+      root.style.setProperty('--messenger-viewport-width', `${viewport?.width || window.innerWidth}px`);
+    };
+    sync();
+    viewport?.addEventListener('resize', sync);
+    viewport?.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
+    return () => {
+      viewport?.removeEventListener('resize', sync);
+      viewport?.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+      root.style.removeProperty('--messenger-viewport-height');
+      root.style.removeProperty('--messenger-viewport-top');
+      root.style.removeProperty('--messenger-viewport-left');
+      root.style.removeProperty('--messenger-viewport-width');
+    };
   }, []);
   const previousConversation = useRef(null);
   useEffect(() => {
