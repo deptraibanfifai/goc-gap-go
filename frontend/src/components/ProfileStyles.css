@@ -48,4 +48,4 @@
 .messenger-dialog .profile-password-form { border-color: var(--gg-line); }
 @media(max-width:390px) { .messenger-dialog-backdrop { padding: 10px; } .messenger-dialog { max-height: calc(100dvh - 20px); padding: 18px 14px; } .profile-intro { flex-wrap: wrap; } .profile-note-footer { flex-wrap: wrap; } }
 .messenger-dialog { background: rgba(250,242,235,.94); }
-:root[data-glass-theme="dark"] .messenger-dialog { background: rgba(39,27,49,.94); }
+:root[data-glass-theme="dark"] .messenger-dialog { background: var(--gg-glass); }

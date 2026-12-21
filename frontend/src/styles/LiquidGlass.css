@@ -262,5 +262,5 @@ button:disabled { cursor: not-allowed; }
   .is-video .glass-call-stage { min-height: 48dvh; }
   .glass-call-controls { gap: 15px; }
 }
-@supports not (backdrop-filter: blur(10px)) { :root { --lg-card: #f6f8fd; --lg-card-strong: #fff; } :root[data-glass-theme="dark"] { --lg-card: #1e2b40; --lg-card-strong: #25334b; } }
+@supports not (backdrop-filter: blur(10px)) { :root { --lg-card: #f6f8fd; --lg-card-strong: #fff; } :root[data-glass-theme="dark"] { --lg-card:#302217; --lg-card-strong:#3b2a1d; } }
 @media (prefers-reduced-motion: reduce) { .glass-call-avatar.is-ringing { animation: none; } .glass-emoji-grid button, .glass-reactions button, .social-reaction-menu button { transition: none; } }
