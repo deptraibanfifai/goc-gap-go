@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { useAuth } from '../context/AuthContext';
 import { wsService } from '../services/websocket';
 import api from '../services/api';
+import { API_BASE_URL } from '../services/backendConfig';
 import { CallEngine } from './CallEngine';
 import CallOverlay from './CallOverlay';
 import { callOriginIssue } from '../utils/originReadiness';
@@ -40,13 +41,14 @@ export default function CallProvider({ children }) {
       const current = engine.current;
       if (current?.invited) {
         const token = localStorage.getItem('smart_messenger_token');
-        fetch('/api/calls/signal', { method: 'POST', keepalive: true,
+        fetch(`${API_BASE_URL}/calls/signal`, { method: 'POST', keepalive: true,
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ callId: current.id, conversationId: current.conversationId,
             clientId: engine.clientId, type: 'end', data: {} }),
         }).catch(() => {});
       }
-      engine.dispose();
+      // The keepalive request above already signals the remote participant.
+      engine.finish('Cuộc gọi đã kết thúc.');
     };
     window.addEventListener('pagehide', leave);
     return () => { subscription.unsubscribe(); off(); window.removeEventListener('pagehide', leave); engine.dispose(); };
@@ -77,7 +79,8 @@ export default function CallProvider({ children }) {
   return <CallContext.Provider value={{ startCall, calling: !!call && call.phase !== 'ended' }}>
     {children}
     {notice && <div className="glass-call-notice" role="alert"><span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label="Đóng thông báo">×</button></div>}
-    {call && <CallOverlay call={call} onAccept={audioOnly => engine.accept({ audioOnly })} onEnd={() => engine.end()}
+    {call && <CallOverlay key={call.id} call={call} onAccept={audioOnly => engine.accept({ audioOnly })} onEnd={() => engine.end()}
+      onFilter={(id, strength) => engine.setFilter(id, strength)}
       onToggle={kind => engine.toggle(kind)} onClose={() => setCall(null)} />}
   </CallContext.Provider>;
 }

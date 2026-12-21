@@ -1,3 +1,5 @@
+import { createFilteredCamera, filters } from './videoFilters.js';
+
 // Browser-independent state machine: injectable transports/media make call races testable.
 export class CallEngine {
   constructor({
@@ -28,7 +30,10 @@ export class CallEngine {
   makeSession(id, conversationId, person, mode, incoming = false) {
     const session = { id, conversationId, person, mode, incoming, candidates: [], outbound: [], ready: false, invited: incoming, timer: null };
     this.current = session;
-    this.view = { id, person, mode, phase: incoming ? 'incoming' : 'preparing', muted: false, camera: mode === 'video' };
+    this.view = {
+      id, person, mode, phase: incoming ? 'incoming' : 'preparing',
+      muted: false, camera: false, filterId: 'original', strength: 100,
+    };
     this.changed(this.view);
     session.timer = this.later(() => this.end('Không có phản hồi, cuộc gọi đã kết thúc.'), 45000);
     return session;
@@ -62,7 +67,23 @@ export class CallEngine {
     const pc = this.peer({ iceServers });
     session.pc = pc;
     session.remote = this.stream();
-    local.getTracks().forEach(track => pc.addTrack(track, local));
+    local.getTracks().forEach(track => {
+      const sender = pc.addTrack(track, local);
+      if (track.kind === 'video') {
+        session.camera = track;
+        session.videoSender = sender;
+        this.update({ canFilter: !!sender?.replaceTrack });
+      }
+    });
+    // A disabled WebRTC video track normally looks like a black picture to the
+    // other participant. Send the actual camera/mic switches over the peer link.
+    if (session.incoming) {
+      pc.ondatachannel = ({ channel }) => {
+        if (channel.label === 'media-state') this.bindMediaState(session, channel);
+      };
+    } else if (pc.createDataChannel) {
+      this.bindMediaState(session, pc.createDataChannel('media-state'));
+    }
     pc.onicecandidate = event => {
       if (!event.candidate || !this.active(session)) return;
       const candidate = event.candidate.toJSON();
@@ -81,6 +102,7 @@ export class CallEngine {
         this.update({ phase: 'connected', connectedAt: this.view.connectedAt || Date.now() });
       } else if (pc.connectionState === 'failed') this.end('Không kết nối được. Mạng khác nhau có thể cần máy chủ TURN.');
       else if (pc.connectionState === 'disconnected') {
+        this.update({ phase: 'reconnecting' });
         this.cancel(session.disconnectTimer);
         session.disconnectTimer = this.later(() => { if (this.active(session)) this.end('Kết nối cuộc gọi bị gián đoạn.'); }, 10000);
       }
@@ -88,6 +110,24 @@ export class CallEngine {
     local.getTracks().forEach(track => {
       track.onended = () => { if (this.active(session)) this.end('Camera hoặc microphone đã ngắt kết nối.'); };
     });
+  }
+  bindMediaState(session, channel) {
+    session.stateChannel = channel;
+    channel.onopen = () => this.sendMediaState(session);
+    channel.onmessage = ({ data }) => {
+      if (!this.active(session) || typeof data !== 'string' || data.length > 128) return;
+      let state;
+      try { state = JSON.parse(data); } catch { return; }
+      if (typeof state?.camera === 'boolean' && typeof state?.muted === 'boolean') {
+        this.update({ remoteCamera: state.camera, remoteMuted: state.muted });
+      }
+    };
+    if (channel.readyState === 'open') this.sendMediaState(session);
+  }
+  sendMediaState(session) {
+    if (!this.active(session) || session.stateChannel?.readyState !== 'open') return;
+    const { camera, muted } = this.view;
+    session.stateChannel.send(JSON.stringify({ camera, muted }));
   }
   queueCandidate(session, candidate) {
     session.sending = (session.sending || Promise.resolve()).then(async () => {
@@ -151,7 +191,7 @@ export class CallEngine {
     const session = this.current;
     if (!session?.incoming || this.view.phase !== 'incoming') return;
     session.audioOnly = audioOnly;
-    this.update({ phase: 'preparing' });
+    this.update({ phase: 'preparing', audioOnly });
     try {
       await this.prepare(session);
       if (!this.active(session)) return;
@@ -172,7 +212,52 @@ export class CallEngine {
     if (!tracks.length) return;
     const enabled = !tracks[0].enabled;
     tracks.forEach(track => { track.enabled = enabled; });
+    if (kind === 'video') session.effects?.setEnabled(enabled);
     this.update(kind === 'audio' ? { muted: !enabled } : { camera: enabled });
+    this.sendMediaState(session);
+  }
+  async setFilter(id, strength = this.view?.strength) {
+    const session = this.current;
+    const filter = filters.find(item => item.id === id);
+    if (!session?.camera?.enabled || !filter || this.view.switchingFilter || !Number.isFinite(strength)) return;
+    const amount = Math.max(0, Math.min(100, strength));
+    const selection = { filterId: id, strength: amount, filterError: '' };
+    if (id === this.view.filterId && id === 'original') {
+      this.update(selection);
+      return;
+    }
+    if (id !== 'original' && session.effects) {
+      session.effects.setEffect(filter, amount);
+      this.update(selection);
+      return;
+    }
+    this.update({ switchingFilter: true, filterError: '' });
+    try {
+      if (id === 'original') {
+        await session.videoSender.replaceTrack(session.camera);
+        if (!this.active(session)) return;
+        session.effects.stop();
+        session.effects = null;
+        this.update({ ...selection, previewStream: null });
+      } else {
+        session.effects = createFilteredCamera(session.camera, filter, amount);
+        const previewStream = await session.effects.start();
+        if (!this.active(session)) return;
+        await session.videoSender.replaceTrack(previewStream.getVideoTracks()[0]);
+        if (this.active(session)) this.update({ ...selection, previewStream });
+      }
+    } catch {
+      if (!this.active(session)) return;
+      if (id !== 'original') {
+        session.effects?.stop();
+        session.effects = null;
+      }
+      this.update({ filterError: id === 'original'
+        ? 'Chưa thể trở về hình gốc. Hãy thử lại.'
+        : 'Thiết bị chưa áp dụng được bộ lọc. Camera vẫn gửi hình gốc.' });
+    } finally {
+      if (this.active(session)) this.update({ switchingFilter: false });
+    }
   }
   end(reason = 'Cuộc gọi đã kết thúc.') {
     const session = this.current;
@@ -187,13 +272,20 @@ export class CallEngine {
     if (!session) return;
     this.cancel(session.timer); this.cancel(session.disconnectTimer);
     if (session.pc) {
+      session.pc.ondatachannel = null;
+      if (session.stateChannel) {
+        session.stateChannel.onmessage = null;
+        session.stateChannel.onopen = null;
+        session.stateChannel.close();
+      }
       session.pc.onconnectionstatechange = null;
       session.pc.onicecandidate = null; session.pc.ontrack = null;
       session.pc.close();
     }
+    session.effects?.stop();
     session.local?.getTracks().forEach(track => { track.onended = null; track.stop(); });
     session.remote?.getTracks().forEach(track => track.stop());
-    this.update({ phase: 'ended', reason, localStream: null, remoteStream: null });
+    this.update({ phase: 'ended', reason, endedAt: Date.now(), localStream: null, remoteStream: null, previewStream: null });
   }
   dispose() { this.end(); }
   message(error) {

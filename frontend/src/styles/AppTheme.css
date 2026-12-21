@@ -71,18 +71,6 @@ body { background: var(--gg-ground); color: var(--gg-ink); font-family: 'Plus Ja
   .glass-admin > header { flex-wrap: wrap; gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { :where(.auth-scene,.community-page,.glass-admin) * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
-/* The WebRTC window shares the palette without touching the call engine. */
-.glass-call-backdrop { background: rgba(73,44,24,.38); }
-.glass-call-dialog { background: radial-gradient(ellipse at 12% 0,var(--gg-hover),transparent 55%),var(--gg-ground); color:var(--gg-ink); border:1px solid var(--gg-line); box-shadow:0 28px 90px #00000025; }
-.glass-call-header > span,.glass-call-person p,.glass-call-action { color:var(--gg-muted); }
-.glass-call-header i { background:var(--gg-accent); box-shadow:0 0 12px color-mix(in srgb,var(--gg-accent) 45%,transparent); }
-.glass-call-stage { background:radial-gradient(circle at 50% 50%,var(--gg-hover),transparent 68%); }
-.is-video .glass-call-stage { background:var(--gg-strong); }
-.glass-call-action.accept > svg { background:var(--gg-accent); color:#fff; }
-.glass-call-action.danger > svg { background: #b64e32; color: #fff; }
-.glass-call-action:focus-visible,.glass-call-done:focus-visible { outline: 2px solid var(--gg-accent); outline-offset: 3px; }
-@media(max-width:390px) { .glass-call-backdrop { padding: 10px; } .glass-call-dialog { max-height: calc(100dvh - 20px); padding: 16px; border-radius: 24px; } .glass-call-controls { gap: 8px; flex-wrap: wrap; } }
-
 /* Shared warm cream and burnt orange visual language used by the admin console. */
 :root { --gg-admin-paper:#fffaf6; --gg-admin-sidebar:#fff0e3; --gg-admin-accent:#c65a20; --gg-admin-line:#f0dfd1; }
 .community-page.social-community { --fb-blue:var(--gg-accent); --fb-blue-hover:var(--gg-accent-ink); --fb-blue-soft:var(--lg-soft); --fb-bg:var(--gg-ground); --fb-card:var(--gg-glass); --fb-border:var(--gg-line); --fb-border-strong:var(--gg-accent); --fb-text:var(--gg-ink); --fb-text-2:var(--gg-muted); --fb-hover:var(--gg-hover); --fb-shadow:var(--lg-shadow); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }

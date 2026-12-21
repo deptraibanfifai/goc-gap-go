@@ -1,47 +1,35 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Mic, MicOff, Video, VideoOff, Phone, PhoneOff, X, Volume2 } from 'lucide-react';
+import {
+  ArrowLeftRight, Maximize2, Mic, MicOff, Minimize2, Phone, PhoneOff,
+  Sparkles, Video, VideoOff, Volume2, VolumeX, X,
+} from 'lucide-react';
+import { BACKEND_ORIGIN } from '../services/backendConfig';
+import FilterTray from './FilterTray';
+import './CallOverlay.css';
 
-function Media({ stream, muted, className, onBlocked }) {
-  const element = useRef(null);
+const labels = {
+  incoming: 'Đang gọi cho bạn…',
+  preparing: 'Đang mở thiết bị…',
+  outgoing: 'Đang đổ chuông…',
+  connecting: 'Đang kết nối…',
+  reconnecting: 'Đang kết nối lại…',
+};
+
+function Duration({ start, end }) {
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const video = element.current;
-    video.srcObject = stream || null;
-    if (stream) video.play().catch(() => onBlocked?.());
-    return () => { video.srcObject = null; };
-  }, [stream, onBlocked]);
-  return <video ref={element} autoPlay playsInline muted={muted} className={className} />;
+    if (end) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [end]);
+  const seconds = Math.max(0, Math.floor(((end || now) - start) / 1000));
+  const parts = [Math.floor(seconds / 60) % 60, seconds % 60];
+  if (seconds >= 3600) parts.unshift(Math.floor(seconds / 3600));
+  return <time className="call-clock">{parts.map(n => String(n).padStart(2, '0')).join(':')}</time>;
 }
 
-export default function CallOverlay({ call, onAccept, onEnd, onToggle, onClose }) {
-  const [seconds, setSeconds] = useState(0);
-  const [soundBlocked, setSoundBlocked] = useState(false);
-  const dialog = useRef(null);
-  const blocked = useCallback(() => setSoundBlocked(true), []);
-  const incoming = call.phase === 'incoming';
-  const ended = call.phase === 'ended';
-  const remoteVideo = call.mode === 'video' && call.remoteStream?.getTracks().some(track => track.kind === 'video');
-  useEffect(() => {
-    if (!call.connectedAt || ended) return;
-    const tick = () => setSeconds(Math.floor((Date.now() - call.connectedAt) / 1000));
-    tick(); const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [call.connectedAt, ended]);
-  useEffect(() => {
-    const previous = document.activeElement;
-    const element = dialog.current;
-    element.focus();
-    const key = event => {
-      if (event.key !== 'Tab') return;
-      const buttons = [...element.querySelectorAll('button:not(:disabled)')];
-      const first = buttons[0], last = buttons.at(-1);
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === element)) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && (document.activeElement === last || document.activeElement === element)) { event.preventDefault(); first?.focus(); }
-    };
-    element.addEventListener('keydown', key);
-    return () => { element.removeEventListener('keydown', key); previous?.focus(); };
-  }, []);
-  // A quiet synthesized ringtone; browsers may block it until the page has been clicked.
+function useRingtone(incoming) {
   useEffect(() => {
     if (!incoming) return;
     let context;
@@ -51,44 +39,189 @@ export default function CallOverlay({ call, onAccept, onEnd, onToggle, onClose }
       const ring = () => {
         if (context.state !== 'running') return;
         const tone = context.createOscillator(), gain = context.createGain();
-        tone.frequency.value = 620; gain.gain.value = 0.025;
-        tone.connect(gain); gain.connect(context.destination);
-        tone.start(); tone.stop(context.currentTime + .28);
+        tone.frequency.value = 620;
+        gain.gain.value = 0.025;
+        gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + .32);
+        tone.connect(gain);
+        gain.connect(context.destination);
+        tone.start();
+        tone.stop(context.currentTime + .33);
       };
-      ring(); const timer = setInterval(ring, 1600);
+      ring();
+      const timer = setInterval(ring, 1600);
       return () => { clearInterval(timer); context.close().catch(() => {}); };
     } catch { context?.close().catch(() => {}); }
   }, [incoming]);
-  const labels = { incoming: 'Cuộc gọi đến', preparing: 'Đang mở microphone / camera…', outgoing: 'Đang đổ chuông…', connecting: 'Đang kết nối…' };
-  const unblockSound = () => {
-    dialog.current.querySelectorAll('video').forEach(video => video.play().catch(() => {}));
-    setSoundBlocked(false);
+}
+
+function Portrait({ name, url, stream, ringing }) {
+  const [failed, setFailed] = useState(false);
+  const halo = useRef(null);
+  useEffect(() => {
+    halo.current.style.transform = '';
+    if (!stream?.getAudioTracks().length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    let context;
+    try {
+      context = new Audio();
+      const meter = context.createAnalyser();
+      meter.fftSize = 512;
+      const samples = new Uint8Array(meter.fftSize);
+      // Analyse only. The remote video element already plays the audio.
+      context.createMediaStreamSource(stream).connect(meter);
+      const timer = setInterval(() => {
+        if (context.state !== 'running' || !halo.current) return;
+        meter.getByteTimeDomainData(samples);
+        let power = 0;
+        for (const sample of samples) power += (sample - 128) ** 2;
+        const level = Math.min(1, Math.sqrt(power / samples.length) / 18);
+        halo.current.style.transform = 'scale(' + (1 + level * .22) + ')';
+      }, 60);
+      return () => { clearInterval(timer); context.close().catch(() => {}); };
+    } catch { context?.close().catch(() => {}); }
+  }, [stream]);
+
+  const initials = name.split(/\s+/).slice(-2).map(word => word[0]).join('').toUpperCase();
+  return <div className="call-portrait" aria-hidden="true">
+    <div ref={halo} className={ringing ? 'call-halo is-ringing' : 'call-halo'} />
+    {url && !failed
+      ? <img src={url.startsWith('/api/') ? BACKEND_ORIGIN + url : url} onError={() => setFailed(true)} alt="" />
+      : <span>{initials}</span>}
+  </div>;
+}
+
+function Feed({ stream, local = false, muted, placement, onBlocked, videoRef }) {
+  const ownRef = useRef(null);
+  const ref = videoRef || ownRef;
+  useEffect(() => {
+    const video = ref.current;
+    let active = true;
+    video.srcObject = stream;
+    video.play().catch(() => {
+      if (!active || video.muted) return;
+      // Browsers may deny autoplay with sound. Keep the picture visible
+      // and let the participant enable playback from the speaker button.
+      video.muted = true;
+      onBlocked?.(true);
+      video.play().catch(() => {});
+    });
+    return () => { active = false; video.srcObject = null; };
+  }, [stream, onBlocked, ref]);
+  return <video ref={ref} autoPlay playsInline muted={local || muted}
+    className={`call-feed ${placement} ${local ? 'is-self' : ''}`}
+    aria-label={local ? 'Camera của bạn' : 'Người đang gọi'} />;
+}
+
+function Action({ icon: Icon, label, tone = '', ...props }) {
+  return <button type="button" className={`call-action ${tone}`} {...props}>
+    <span><Icon size={23} aria-hidden="true" /></span>{label}
+  </button>;
+}
+
+export default function CallOverlay({ call, onAccept, onEnd, onToggle, onFilter, onClose }) {
+  const dialog = useRef(null);
+  const remote = useRef(null);
+  const [quiet, setQuiet] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [swapped, setSwapped] = useState(false);
+  const [tray, setTray] = useState(false);
+  const { person, mode, phase, camera, muted, localStream, remoteStream } = call;
+  const name = person.name || person.fullName || person.username || 'Người gọi';
+  const video = mode === 'video';
+  const incoming = phase === 'incoming';
+  const ended = phase === 'ended';
+  const hasCamera = video && !call.audioOnly;
+  const showFilters = tray && camera && !ended;
+  const showRemote = video && call.remoteCamera !== false && remoteStream?.getVideoTracks().length > 0;
+  const showLocal = camera && !!localStream;
+  const selfMain = showLocal && (showFilters || (swapped && showRemote));
+  const live = selfMain || showRemote;
+  const inset = showLocal && (!selfMain || showRemote);
+  const wide = video && !ended && !incoming;
+  const filtered = call.filterId !== 'original';
+  const status = phase === 'connected' ? <Duration start={call.connectedAt} /> : labels[phase];
+  const Type = video ? Video : Phone;
+  useRingtone(incoming);
+
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    // Enter should not reject an incoming call before the user picks a button.
+    element.focus();
+    return () => element.close();
+  }, []);
+
+  const dismiss = event => {
+    event.preventDefault();
+    if (ended) onClose();
+    else if (tray) setTray(false);
+    else if (expanded) setExpanded(false);
   };
-  return createPortal(<div className="glass-call-backdrop">
-    <section ref={dialog} className={`glass-call-dialog ${call.mode === 'video' ? 'is-video' : ''}`} role="dialog" aria-modal="true" aria-label="Cuộc gọi" tabIndex={-1}>
-      <header className="glass-call-header"><span><i /> GÓC GẶP GỠ · {call.mode === 'video' ? 'VIDEO CALL' : 'GỌI THOẠI'}</span>{ended && <button type="button" onClick={onClose} aria-label="Đóng cuộc gọi"><X size={21} /></button>}</header>
-      <div className="glass-call-stage">
-        {call.mode === 'video' && call.remoteStream && <Media stream={call.remoteStream} className="glass-remote-video" onBlocked={blocked} />}
-        {call.mode === 'audio' && <Media stream={call.remoteStream} className="glass-audio-stream" onBlocked={blocked} />}
-        <div className={`glass-call-person ${remoteVideo ? 'has-video' : ''}`}>
-          <div className={`glass-call-avatar ${incoming || call.phase === 'outgoing' ? 'is-ringing' : ''}`}><img src={call.person.avatarUrl} alt="" /></div>
-          <h2>{call.person.name || call.person.fullName || call.person.username}</h2>
-          <p role="status">{ended ? call.reason : call.phase === 'connected' ? `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}` : labels[call.phase]}</p>
-        </div>
-        {call.mode === 'video' && call.localStream && <div className="glass-local-preview"><Media stream={call.localStream} muted className={call.camera ? '' : 'camera-off'} /><span>{call.camera ? 'Bạn' : 'Camera đã tắt'}</span></div>}
-      </div>
-      {soundBlocked && <button type="button" className="glass-play-sound" onClick={unblockSound}><Volume2 size={17} /> Bật âm thanh cuộc gọi</button>}
-      <footer className="glass-call-controls">
-        {ended ? <button type="button" className="glass-call-done" onClick={onClose}>Đóng</button> : incoming ? <>
-          <button type="button" className="glass-call-action danger" onClick={onEnd}><PhoneOff /><span>Từ chối</span></button>
-          {call.mode === 'video' && <button type="button" className="glass-call-action" onClick={() => onAccept(true)}><Mic /><span>Nhận chỉ âm thanh</span></button>}
-          <button type="button" className="glass-call-action accept" onClick={() => onAccept(false)}>{call.mode === 'video' ? <Video /> : <Phone />}<span>Nhận cuộc gọi</span></button>
-        </> : <>
-          <button type="button" className={`glass-call-action ${call.muted ? 'is-off' : ''}`} disabled={!call.localStream} onClick={() => onToggle('audio')} aria-pressed={call.muted}>{call.muted ? <MicOff /> : <Mic />}<span>{call.muted ? 'Bật mic' : 'Tắt mic'}</span></button>
-          {call.mode === 'video' && <button type="button" className={`glass-call-action ${!call.camera ? 'is-off' : ''}`} disabled={!call.localStream?.getTracks().some(track => track.kind === 'video')} onClick={() => onToggle('video')} aria-pressed={!call.camera}>{call.camera ? <Video /> : <VideoOff />}<span>{call.camera ? 'Tắt camera' : 'Bật camera'}</span></button>}
-          <button type="button" className="glass-call-action danger" onClick={onEnd}><PhoneOff /><span>Kết thúc</span></button>
+
+  const toggleSound = () => {
+    if (quiet && remote.current) {
+      remote.current.muted = false;
+      remote.current.play().catch(() => setQuiet(true));
+    }
+    setQuiet(!quiet);
+  };
+
+  return createPortal(<dialog ref={dialog} onCancel={dismiss} aria-label={`Cuộc gọi với ${name}`}
+    className={`call-window ${wide ? 'is-wide' : ''} ${expanded && wide ? 'is-expanded' : ''}`}>
+    <div className={`call-main ${live ? 'is-live' : ''} ${inset ? 'has-inset' : ''}`}>
+      {remoteStream && <Feed stream={remoteStream} videoRef={remote} muted={quiet} onBlocked={setQuiet}
+        placement={!showRemote ? 'audio-only' : selfMain ? 'is-inset' : 'is-main'} />}
+      {showLocal && <Feed local stream={call.previewStream || localStream} placement={selfMain ? 'is-main' : 'is-inset'} />}
+
+      <header className="call-heading">
+        {live ? <div className="call-live-info">
+          <h2>{selfMain ? 'Camera của bạn' : name}</h2>
+          <div>{call.remoteMuted && <MicOff size={15} aria-label="Đối phương tắt mic" />}{status}</div>
+        </div> : <span className="call-kind"><Type size={18} />{video ? 'Cuộc gọi video' : 'Cuộc gọi thoại'}</span>}
+        {wide && <button className="call-resize" type="button" aria-label={expanded ? 'Thu nhỏ' : 'Phóng to'}
+          onClick={() => setExpanded(!expanded)}>{expanded ? <Minimize2 size={19} /> : <Maximize2 size={19} />}</button>}
+        {ended && <button type="button" onClick={onClose} aria-label="Đóng cuộc gọi"><X size={22} /></button>}
+      </header>
+
+      {!live && <div className="call-person">
+        <Portrait name={name} url={person.avatarUrl} stream={!call.remoteMuted && !quiet ? remoteStream : null}
+          ringing={incoming || phase === 'outgoing'} />
+        <h2>{name}</h2>
+        {ended ? <p role="status">{call.reason} {call.connectedAt && <Duration start={call.connectedAt} end={call.endedAt} />}</p>
+          : <p>{status}</p>}
+        {!ended && (call.remoteMuted || (video && call.remoteCamera === false)) &&
+          <div className="call-indicators">
+            {call.remoteMuted && <span><MicOff size={15} /> Đã tắt mic</span>}
+            {video && call.remoteCamera === false && <span><VideoOff size={15} /> Đã tắt camera</span>}
+          </div>}
+      </div>}
+
+      {inset && <button className="call-swap" type="button" disabled={!showRemote || showFilters}
+        aria-label="Đổi vị trí hai camera" onClick={() => setSwapped(!swapped)}>
+        <span>{(selfMain ? call.remoteMuted : muted) && <MicOff size={13} />}{selfMain ? name : 'Bạn'}</span>
+        {showRemote && !showFilters && <ArrowLeftRight size={15} />}
+      </button>}
+    </div>
+
+    {showFilters && <FilterTray call={call} onFilter={onFilter} onDone={() => setTray(false)} />}
+    <footer className="call-dock">
+      {ended ? <button type="button" className="call-close" onClick={onClose}>Đóng</button> : incoming ? <>
+        <Action icon={PhoneOff} tone="danger" label="Từ chối" onClick={onEnd} />
+        {video && <Action icon={Phone} label="Chỉ thoại" onClick={() => onAccept(true)} />}
+        <Action icon={Type} tone="accept" label="Nhận cuộc gọi" onClick={() => onAccept(false)} />
+      </> : <>
+        <Action icon={muted ? MicOff : Mic} label={muted ? 'Bật mic' : 'Tắt mic'} aria-pressed={muted}
+          disabled={!localStream} onClick={() => onToggle('audio')} />
+        {hasCamera && <>
+          <Action icon={camera ? Video : VideoOff} label={camera ? 'Tắt camera' : 'Bật camera'} aria-pressed={!camera}
+            disabled={!localStream} onClick={() => { setTray(false); setSwapped(false); onToggle('video'); }} />
+          <Action icon={Sparkles} label="Bộ lọc" tone={filtered ? 'active' : ''} aria-expanded={showFilters}
+            disabled={!camera || !call.canFilter} onClick={() => setTray(!tray)} />
         </>}
-      </footer>
-    </section>
-  </div>, document.body);
+        <Action icon={quiet ? VolumeX : Volume2} label={quiet ? 'Bật tiếng' : 'Tắt tiếng'}
+          aria-pressed={quiet} onClick={toggleSound} />
+        <Action icon={PhoneOff} tone="danger" label="Kết thúc" onClick={onEnd} />
+      </>}
+    </footer>
+  </dialog>, document.body);
 }

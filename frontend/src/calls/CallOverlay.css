@@ -1,0 +1,278 @@
+.call-window {
+  --call-soft: color-mix(in srgb, var(--gg-ink) 72%, var(--gg-ground));
+  --inset-width: clamp(108px, 17vw, 200px);
+  --inset-height: min(32%, 155px);
+  --edge: 20px;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  max-width: 100%;
+  max-height: 100dvh;
+  width: min(444px, 94vw);
+  height: min(558px, 94dvh);
+  overflow: hidden;
+  border: 0;
+  border-radius: 28px;
+  background: var(--gg-ground);
+  color: var(--gg-ink);
+  box-shadow: 0 28px 100px #180b0659;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.call-window[open] { display: flex; flex-direction: column; }
+.call-window:focus { outline: none; }
+.call-window::backdrop { background: #170d09a8; backdrop-filter: blur(14px); }
+.call-window.is-wide { width: min(1040px, 94vw); height: min(740px, 92dvh); border-radius: 22px; }
+.call-window.is-expanded { width: 100%; height: 100dvh; border-radius: 0; }
+.call-window button { touch-action: manipulation; }
+.call-window button:focus-visible { outline: 3px solid var(--gg-accent); outline-offset: 2px; }
+.call-window button:disabled { cursor: default; }
+.call-main {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 40%, var(--gg-hover), transparent 70%), var(--gg-ground);
+}
+.call-main.is-live { background: #141312; color: #fff; }
+.call-heading {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(12px + env(safe-area-inset-top)) var(--edge) 12px;
+  gap: 8px;
+  z-index: 2;
+  min-height: 68px;
+}
+.call-kind, .call-live-info div, .call-indicators span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.call-kind { font-size: 14px; font-weight: 600; color: var(--call-soft); }
+.call-kind svg { color: var(--gg-accent); }
+.call-heading button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gg-glass);
+  border: 1px solid var(--gg-line);
+}
+.is-live .call-heading {
+  padding-bottom: 38px;
+  background: linear-gradient(#000a, transparent);
+  text-shadow: 0 1px 4px #0008;
+}
+.is-live .call-heading button { background: #13111070; border-color: #ffffff36; }
+.call-live-info { min-width: 0; font-size: 13px; line-height: 1.5; }
+.call-live-info h2 { font-size: 17px; font-weight: 650; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.call-live-info div { margin-top: 2px; }
+.call-clock { font-variant-numeric: tabular-nums; }
+.call-person { width: 100%; min-width: 0; text-align: center; padding: 46px 20px 0; overflow-wrap: anywhere; }
+.call-portrait {
+  width: clamp(94px, 17dvh, 136px);
+  aspect-ratio: 1;
+  position: relative;
+  margin: 0 auto 36px;
+}
+.call-portrait img, .call-portrait span, .call-halo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.call-portrait img, .call-portrait span {
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  color: var(--gg-accent-ink);
+  background: var(--gg-cover-b);
+  border: 3px solid var(--gg-glass);
+  font-size: 34px;
+  font-weight: 650;
+  box-shadow: 0 8px 22px #612a171c;
+}
+.call-halo {
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--gg-accent) 10%, transparent),
+              0 0 0 22px color-mix(in srgb, var(--gg-accent) 6%, transparent);
+  transition: transform .14s ease-out;
+}
+@keyframes call-ring { 50% { transform: scale(1.12); } }
+.call-halo.is-ringing { animation: call-ring 1.6s ease-in-out infinite; }
+.call-person h2 {
+  font-weight: 700;
+  font-size: clamp(23px, 4vw, 30px);
+  line-height: 1.25;
+  letter-spacing: -.035em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.call-person p { color: var(--call-soft); font-size: 15px; margin: 10px auto 0; max-width: 360px; }
+.call-person .call-clock { font-size: 18px; letter-spacing: .04em; }
+.call-indicators { display: flex; justify-content: center; gap: 14px; margin-top: 12px; font-size: 12px; color: var(--call-soft); }
+
+/* Keep the remote element playing even when the peer has no video. */
+.call-feed { position: absolute; background: #141312; }
+.call-feed.audio-only { width: 1px; height: 1px; opacity: 0; }
+.call-feed.is-main { inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.call-feed.is-self { transform: scaleX(-1); }
+.call-feed.is-inset, .call-swap {
+  position: absolute;
+  right: calc(var(--edge) + env(safe-area-inset-right));
+  bottom: var(--edge);
+  width: var(--inset-width);
+  height: var(--inset-height);
+  border-radius: 16px;
+}
+.call-feed.is-inset {
+  z-index: 1;
+  object-fit: cover;
+  border: 2px solid #ffffffad;
+  box-shadow: 0 6px 18px #0003;
+}
+.call-swap {
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 10px;
+  color: #fff;
+  text-shadow: 0 1px 3px #0008;
+  background: linear-gradient(transparent 55%, #0009);
+  font-size: 12px;
+  font-weight: 600;
+}
+.call-swap span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.call-swap svg { display: inline; margin-right: 3px; }
+.call-dock {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: clamp(10px, 2vw, 28px);
+  padding: 22px 12px calc(24px + env(safe-area-inset-bottom));
+  background: var(--gg-glass);
+  border-top: 1px solid var(--gg-line);
+}
+.call-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 92px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.call-action span {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid var(--gg-line);
+  background: var(--gg-hover);
+  transition: transform .16s ease, background-color .16s ease;
+}
+.call-action[aria-pressed="true"] span { background: var(--gg-ink); color: var(--gg-ground); }
+.call-action.active span, .call-action[aria-expanded="true"] span { background: var(--gg-accent); color: var(--gg-glass); }
+.call-action.danger span, .call-action.accept span { color: white; border-color: transparent; }
+.call-action.danger span { background: #dc3542; }
+.call-action.accept span { background: #168455; }
+.call-action:disabled { opacity: .5; }
+.call-action:active span { transform: scale(.94); }
+.call-close { color: var(--gg-glass); background: var(--gg-ink); border-radius: 28px; padding: 12px 50px; font-weight: 600; }
+@media (hover: hover) {
+  .call-action:enabled:hover span { transform: translateY(-3px); }
+  .call-swap:enabled:hover { outline: 2px solid white; }
+}
+
+.call-filters {
+  padding: 4px 12px 14px;
+  flex-shrink: 0;
+  font-size: 13px;
+  background: var(--gg-glass);
+  border-top: 1px solid var(--gg-line);
+}
+.call-filter-head, .call-swatches {
+  max-width: 486px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.call-filter-head { color: var(--call-soft); margin-bottom: 6px; }
+.call-filter-head button { min-height: 44px; min-width: 44px; color: var(--gg-accent-ink); font-weight: 700; }
+.call-filter-head label { min-width: 0; flex: 1; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.call-filter-head input { min-width: 0; flex: 1; height: 44px; accent-color: var(--gg-accent); }
+.call-filter-head output { width: 4ch; font-variant-numeric: tabular-nums; text-align: right; }
+.call-swatches button { flex: 1; min-width: 0; position: relative; font-size: 12px; font-weight: 550; }
+.call-swatches canvas {
+  width: 100%;
+  height: clamp(44px, 7dvh, 60px);
+  object-fit: cover;
+  border-radius: 10px;
+  transform: scaleX(-1);
+  background: var(--gg-hover);
+  margin-bottom: 6px;
+}
+.call-swatches button[aria-pressed="true"] { color: var(--gg-accent-ink); font-weight: 700; }
+.call-swatches button[aria-pressed="true"] canvas { outline: 2px solid var(--gg-accent); outline-offset: 2px; }
+.call-swatches svg { position: absolute; top: 4px; right: 4px; padding: 2px; border-radius: 50%; background: var(--gg-accent); color: var(--gg-glass); }
+.call-filters p { text-align: center; font-size: 13px; margin-top: 8px; color: var(--gg-accent-ink); }
+
+@media (max-width: 620px), (max-height: 510px) {
+  .call-window, .call-window.is-wide {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    --edge: 14px;
+    --inset-width: min(27vw, 120px);
+    --inset-height: min(35%, 34vw, 165px);
+  }
+  .call-heading { padding-left: calc(var(--edge) + env(safe-area-inset-left)); }
+  .call-heading .call-resize { display: none; }
+  .call-dock { gap: 4px; padding: 16px 6px calc(16px + env(safe-area-inset-bottom)); }
+  .call-action { font-size: clamp(10px, 2.8vw, 12px); }
+  .call-action span { width: clamp(44px, 12.6vw, 52px); height: clamp(44px, 12.6vw, 52px); }
+  .call-swap { padding: 8px; }
+  .call-swatches button { font-size: clamp(10px, 2.9vw, 12px); white-space: nowrap; }
+  .call-filter-head { font-size: 12px; }
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  .call-main.has-inset:not(.is-live) .call-person { padding: 0 16px 15dvh; }
+  .call-main.has-inset:not(.is-live) .call-portrait { width: min(110px, 14dvh); }
+}
+@media (max-height: 510px) {
+  .call-heading { min-height: 0; padding-block: 4px; }
+  .call-live-info { display: flex; align-items: center; gap: 12px; }
+  .call-live-info h2 { font-size: 15px; }
+  .call-portrait { width: 64px; margin-bottom: 15px; }
+  .call-halo { box-shadow: 0 0 0 7px var(--gg-hover); }
+  .call-person { padding: 28px 14px 0; max-height: 100%; overflow-y: auto; }
+  .call-person h2 { font-size: 20px; }
+  .call-person p { margin-top: 4px; font-size: 13px; }
+  .call-dock { padding-block: 8px calc(6px + env(safe-area-inset-bottom)); }
+  .call-action { gap: 4px; font-size: 11px; }
+  .call-action span { width: 44px; height: 44px; }
+  .call-filters { padding-block: 0 5px; display: flex; align-items: center; gap: 16px; }
+  .call-filter-head { flex: 1; margin-bottom: 0; }
+  .call-swatches { flex: 1.4; }
+  .call-swatches canvas { margin-bottom: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .call-halo.is-ringing { animation: none; }
+  .call-halo, .call-action span { transition: none; }
+}

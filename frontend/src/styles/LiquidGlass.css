@@ -164,43 +164,8 @@ button:disabled { cursor: not-allowed; }
 .glass-reactions button { transition: transform .15s; width: 34px; height: 35px; font-size: 23px; }
 .glass-reactions button:hover { transform: translateY(-7px) scale(1.35); background: transparent; }
 .is-mine .glass-reactions { left: auto; right: 0; }
-/* Floating call window. */
-.glass-call-backdrop { position: fixed; inset: 0; z-index: 1600; padding: 24px; display: grid; place-items: center; background: #06112380; backdrop-filter: blur(20px); }
-.glass-call-dialog { width: min(530px,100%); max-height: calc(100dvh - 48px); overflow-y: auto; outline: none; padding: 22px; border-radius: 34px; border: 1px solid #ffffff40; background: radial-gradient(ellipse at 0 0,#7ba4ff40,transparent 60%),linear-gradient(150deg,#253a57ed,#192337f7); box-shadow: 0 40px 140px #00000066,inset 0 1px 0 #ffffff55; color: #f3f7ff; }
-.glass-call-dialog.is-video { width: min(960px,100%); }
-.glass-call-header { display: flex; align-items: center; justify-content: space-between; padding: 3px 6px 20px; gap: 10px; }
-.glass-call-header > span { font-size: 10px; letter-spacing: .16em; color: #b2c7e9; display: flex; align-items: center; gap: 9px; }
-.glass-call-header i { width: 7px; height: 7px; background: #8fb5ff; border-radius: 50%; box-shadow: 0 0 15px #92bbff; }
-.glass-call-stage { position: relative; min-height: 315px; border-radius: 24px; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 50% 50%,#799bf229,transparent 68%); }
-.is-video .glass-call-stage { min-height: min(48vw,470px); background: #0a1426; }
-.glass-call-person { position: relative; z-index: 1; text-align: center; padding: 35px 20px; }
-.glass-call-avatar { width: 100px; height: 100px; padding: 5px; border: 1px solid #ffffff44; border-radius: 50%; margin: 0 auto 25px; box-shadow: 0 0 0 12px #ffffff05,0 0 0 26px #ffffff03; }
-.glass-call-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.glass-call-avatar.is-ringing { animation: glass-ring 2s ease-out infinite; }
-.glass-call-person h2 { font-size: clamp(21px,3vw,29px); font-weight: 600; letter-spacing: -.7px; margin-bottom: 9px; }
-.glass-call-person p { color: #b4c6e0; font-size: 13px; max-width: 390px; line-height: 1.7; }
-.glass-call-person.has-video { position: absolute; left: 20px; bottom: 18px; padding: 0; text-align: left; text-shadow: 0 2px 12px #000; }
-.glass-call-person.has-video .glass-call-avatar { display: none; }
-.glass-call-person.has-video h2 { font-size: 17px; }
-.glass-call-person.has-video p { color: #e1ecff; }
-.glass-remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.glass-local-preview { position: absolute; z-index: 2; right: 16px; top: 16px; width: 23%; min-width: 100px; aspect-ratio: 3/4; max-height: 180px; border: 1px solid #ffffff50; border-radius: 17px; overflow: hidden; background: #26344e; box-shadow: 0 8px 24px #0004; }
-.glass-local-preview video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-.glass-local-preview video.camera-off { visibility: hidden; }
-.glass-local-preview span { position: absolute; left: 8px; bottom: 8px; color: #fff; padding: 3px 7px; background: #0004; border-radius: 8px; font-size: 10px; }
-.glass-audio-stream { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.glass-call-controls { display: flex; justify-content: center; gap: 25px; padding: 26px 5px 10px; }
-.glass-call-action { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 11px; color: #c6d4eb; min-width: 70px; }
-.glass-call-action > svg { width: 54px; height: 54px; padding: 16px; border-radius: 20px; background: #ffffff13; border: 1px solid #ffffff22; box-shadow: inset 0 1px 0 #ffffff22; color: #f5f8ff; }
-.glass-call-action.danger > svg { background: linear-gradient(145deg,#f96a80,#d93757); }
-.glass-call-action.accept > svg { background: linear-gradient(145deg,#65d9b4,#26a77d); }
-.glass-call-action.is-off > svg { background: #ffffffdf; color: #24354e; }
-.glass-call-action:disabled { opacity: .35; }
-.glass-call-done { background: #ffffff1a; padding: 12px 35px; border-radius: 16px; border: 1px solid #ffffff30; }
 .glass-call-notice { position: fixed; z-index: 1700; left: 50%; bottom: 25px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100vw - 32px); padding: 16px 20px; border: 1px solid var(--lg-line); border-radius: 20px; background: var(--lg-card-strong); color: var(--lg-ink); box-shadow: var(--lg-shadow); backdrop-filter: blur(25px); font-size: 13px; }
 .glass-call-notice button { font-size: 24px; }
-.glass-play-sound { display: flex; justify-content: center; gap: 8px; width: 100%; padding: 12px; margin-top: 12px; border-radius: 14px; background: #ffffff15; font-size: 12px; }
-@keyframes glass-ring { 0%,100% { box-shadow: 0 0 0 12px #a1beff0a,0 0 0 26px #a1beff04; } 50% { box-shadow: 0 0 0 17px #a1beff12,0 0 0 33px #a1beff06; } }
 /* Authentication, dialogs and admin share the same surface vocabulary. */
 .auth-scene::before { background: radial-gradient(circle at 20% 15%,#ffffff40,transparent 40%); }
 .auth-scene .auth-glass, .messenger-dialog, .ai-chat-dialog { background: var(--lg-card-strong); border: 1px solid var(--lg-line); color: var(--lg-ink); border-radius: 30px; backdrop-filter: blur(35px) saturate(150%); box-shadow: var(--lg-shadow); }
@@ -257,10 +222,6 @@ button:disabled { cursor: not-allowed; }
   .messenger-glass .chat-composer button[type="submit"] { order: 1; width: 35px; height: 35px; min-width: 35px; min-height: 35px; }
   .messenger-glass .chat-composer .chat-attach-button, .messenger-glass .chat-composer .glass-emoji-trigger, .messenger-glass .chat-ai-mention-button { order: 2; height: 30px; min-height: 30px; width: 34px; }
   .glass-reactions button { width: 27px; height: 31px; font-size: 20px; }
-  .glass-call-backdrop { padding: 12px; }
-  .glass-call-dialog { border-radius: 27px; padding: 17px; max-height: calc(100dvh - 24px); }
-  .is-video .glass-call-stage { min-height: 48dvh; }
-  .glass-call-controls { gap: 15px; }
 }
 @supports not (backdrop-filter: blur(10px)) { :root { --lg-card: #f6f8fd; --lg-card-strong: #fff; } :root[data-glass-theme="dark"] { --lg-card:#302217; --lg-card-strong:#3b2a1d; } }
-@media (prefers-reduced-motion: reduce) { .glass-call-avatar.is-ringing { animation: none; } .glass-emoji-grid button, .glass-reactions button, .social-reaction-menu button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .glass-emoji-grid button, .glass-reactions button, .social-reaction-menu button { transition: none; } }
