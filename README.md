@@ -7,6 +7,7 @@ Dự án đồ án cơ sở: mạng xã hội gặp gỡ, kết bạn và trò c
 - Đăng nhập/đăng ký, xác minh email, tài khoản admin quản lý riêng.
 - Bảng tin: đăng caption kèm ảnh PNG, JPG (JPEG) hoặc WebP (tải lên hoặc chụp trực tiếp bằng camera), hay video MP4/WebM từ máy (tối đa 20 MB), thích hoặc chọn 7 cảm xúc, bình luận, sửa và xóa bài của mình.
 - Bạn bè: lời mời, gợi ý hồ sơ công khai, chặn; chỉ hai người đã kết bạn mới nhắn tin riêng.
+- Messenger: đăng tin ảnh kèm caption cho bạn bè (tối đa 10 ảnh, PNG/JPG/WebP, 8 MB mỗi ảnh); ảnh riêng tư chỉ bạn và bạn bè đã kết bạn xem được, tin tự hết hạn sau 24 giờ.
 - Trang cá nhân: ảnh đại diện tải từ máy, giới thiệu, sở thích, website có thể bấm, trạng thái 24 giờ và các bài đã đăng.
 - Menu avatar: trang cá nhân, giao diện sáng/tối, đăng xuất. Biểu tượng Messenger dẫn vào chat tích hợp.
 
@@ -45,7 +46,7 @@ Dự án mới dùng `goc_gap_go_db` và cổng riêng, vì vậy việc thử n
 
 Khi thay đổi schema trên database dự án mới đã có dữ liệu, sao lưu trước; với `spring.jpa.hibernate.ddl-auto=update` các cột mới được tạo lúc chạy backend. Nếu tắt `update`, dùng migration tương ứng trong `database/migrations/` đúng một lần. Không chạy lại toàn bộ `init.sql` trên dữ liệu đang dùng.
 
-API ảnh/video trả nội dung qua URL không yêu cầu token để thẻ `<img>`/`<video>` tải được; URL là UUID khó đoán nhưng ai có URL có thể xem. Không dùng cách này cho bài viết riêng tư trước khi bổ sung endpoint kiểm tra quyền xem.
+Ảnh/video bảng tin vẫn được phục vụ công khai qua URL; ai có URL đều có thể xem. Ảnh Stories không dùng endpoint công khai này: API yêu cầu đăng nhập và kiểm tra còn hạn cùng quan hệ bạn bè trước khi trả ảnh.
 
 
 ## Chạy trên Linux (môi trường đã chuẩn bị)

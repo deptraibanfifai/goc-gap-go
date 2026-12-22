@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { backendResourceUrl } from '../services/backendConfig';
 import StatusNotes from './StatusNotes';
+import StoriesStrip from './StoriesStrip';
 
 const preview = (message, me) => {
   if (!message) return 'Gửi lời chào đầu tiên';
@@ -69,6 +70,7 @@ export default function Sidebar({ onOpenNewGroup, onSelectConversation }) {
       <button type="button" className="v2-icon" onClick={onOpenNewGroup} aria-label="Tạo nhóm mới" title="Tạo nhóm mới"><SquarePen size={21} /></button>
     </div>
     <label className="v2-search"><Search size={18} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Tìm bạn bè…" aria-label="Tìm kiếm bạn bè" /></label>
+    <StoriesStrip />
     <StatusNotes onSelectConversation={onSelectConversation} />
     <div className="v2-inbox-tabs" role="group" aria-label="Lọc cuộc trò chuyện">
       {[['all','Tất cả'],['unread','Chưa đọc'],['groups','Nhóm']].map(([key,label]) => <button type="button" key={key} aria-pressed={filter === key} className={filter === key ? 'selected' : ''} onClick={() => setFilter(key)}>{label}</button>)}
