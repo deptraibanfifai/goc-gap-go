@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, LockKeyhole, UserRound } from 'lucide-react';
 import api from '../services/api';
+import { backendResourceUrl } from '../services/backendConfig';
 import { useAuth } from '../context/AuthContext';
 import ModalDialog from './ModalDialog';
 
@@ -67,7 +68,7 @@ export default function ProfileModal({ onClose }) {
 
   return <ModalDialog title="Hồ sơ của tôi" onClose={() => { if (!busy) onClose(); }}>
     <div className="profile-intro"><div className="profile-avatar-preview">
-      {preview || user?.avatarUrl ? <img src={preview || user.avatarUrl} alt="Ảnh đại diện của bạn" /> : <UserRound size={44} />}
+      {preview || user?.avatarUrl ? <img src={preview || backendResourceUrl(user.avatarUrl)} alt="Ảnh đại diện của bạn" /> : <UserRound size={44} />}
       <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} aria-label="Chọn ảnh đại diện từ máy"><Camera size={18} /></button>
     </div><div><h3>{user?.fullName}</h3><p>@{user?.username}</p><button type="button" className="profile-text-button" disabled={busy} onClick={() => fileRef.current?.click()}>Chọn ảnh từ máy</button></div></div>
     <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden onChange={pickAvatar} />

@@ -184,7 +184,7 @@ export default function CallOverlay({ call, onAccept, onEnd, onToggle, onFilter,
       </header>
 
       {!live && <div className="call-person">
-        <Portrait name={name} url={person.avatarUrl} stream={!call.remoteMuted && !quiet ? remoteStream : null}
+        <Portrait name={name} url={backendResourceUrl(person.avatarUrl)} stream={!call.remoteMuted && !quiet ? remoteStream : null}
           ringing={incoming || phase === 'outgoing'} />
         <h2>{name}</h2>
         {ended ? <p role="status">{call.reason} {call.connectedAt && <Duration start={call.connectedAt} end={call.endedAt} />}</p>

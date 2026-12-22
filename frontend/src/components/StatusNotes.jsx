@@ -1,5 +1,6 @@
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../context/ChatContext';
+import { backendResourceUrl } from '../services/backendConfig';
 
 export default function StatusNotes({ onSelectConversation }) {
   const { user } = useAuth();
@@ -15,7 +16,7 @@ export default function StatusNotes({ onSelectConversation }) {
         aria-label={`Nhắn tin với ${note.fullName}. Ghi chú: ${note.statusText}`}
         title={note.statusText}
         onClick={async () => { await startDirectChat(note.id); onSelectConversation?.(); }}>
-        <span className="chat-note-avatar"><img src={note.avatarUrl} alt="" />
+        <span className="chat-note-avatar"><img src={backendResourceUrl(note.avatarUrl)} alt="" />
           {onlineUserIds.has(note.id) && <i className="chat-note-online" />}</span>
         <span className="chat-note-name">{note.fullName}</span>
         <span className="chat-note-content">{note.statusText}</span>

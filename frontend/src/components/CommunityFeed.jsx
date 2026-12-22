@@ -192,7 +192,7 @@ export default function CommunityFeed({ user, onError, authorId }) {
         <span className="community-feed-caption"><Sparkles size={16} /> Chia sẻ, làm quen, kết nối</span>
       </div>
       {!authorId && <form className="community-compose" onSubmit={publish}>
-        <div className="community-compose-top"><img src={user?.avatarUrl} alt="" /><div><strong>{user?.fullName || user?.username}</strong><small>Chia sẻ với mọi người trong Góc gặp gỡ</small></div></div>
+        <div className="community-compose-top"><img src={backendResourceUrl(user?.avatarUrl)} alt="" /><div><strong>{user?.fullName || user?.username}</strong><small>Chia sẻ với mọi người trong Góc gặp gỡ</small></div></div>
         <div className="social-post-prompts" aria-label="Gợi ý bài viết">
           <button type="button" onClick={() => setDraft('Một chút về mình: ')}>Giới thiệu bản thân</button>
           <button type="button" onClick={() => setDraft('Mình thích ')}>Chia sẻ sở thích</button>
@@ -208,7 +208,7 @@ export default function CommunityFeed({ user, onError, authorId }) {
         ? <div className="community-feed-empty"><Sparkles size={29} /><h3>Chưa có bài viết nào</h3><p>Hãy giới thiệu về bạn hoặc chia sẻ một sở thích để bắt đầu làm quen.</p></div>
         : <div className="community-posts">{posts.map(post => (
           <article className="community-post" key={post.id}>
-            <div className="community-post-head"><Link to={`/profile/${post.authorId}`}><img src={post.avatarUrl} alt="" /></Link><div><Link to={`/profile/${post.authorId}`} className="social-author-name">{post.authorName}</Link><span>@{post.username} · {timeLabel(post.createdAt)} {post.updatedAt && '· Đã chỉnh sửa'}</span></div>
+            <div className="community-post-head"><Link to={`/profile/${post.authorId}`}><img src={backendResourceUrl(post.avatarUrl)} alt="" /></Link><div><Link to={`/profile/${post.authorId}`} className="social-author-name">{post.authorName}</Link><span>@{post.username} · {timeLabel(post.createdAt)} {post.updatedAt && '· Đã chỉnh sửa'}</span></div>
               {post.authorId === user?.id && <div className="social-own-actions"><button type="button" disabled={busyId === post.id} title="Sửa bài viết" onClick={() => { setEditingId(post.id); setEditDraft(post.content); }}><PenLine size={17} /></button><button type="button" disabled={busyId === post.id} title="Xóa bài viết" onClick={() => remove(post.id)}><Trash2 size={17} /></button></div>}
             </div>
             {editingId === post.id ? <div className="social-edit-post"><textarea maxLength={2000} value={editDraft} onChange={event => setEditDraft(event.target.value)} aria-label="Sửa bài viết" /><button type="button" onClick={() => setEditingId(null)}>Hủy</button><button type="button" disabled={busyId === post.id} onClick={() => saveEdit(post.id)}>Lưu</button></div> : <p className="community-post-content">{post.content}</p>}
@@ -219,8 +219,8 @@ export default function CommunityFeed({ user, onError, authorId }) {
               <button type="button" aria-expanded={!!openComments[post.id]} onClick={() => showComments(post.id)}><MessageCircle size={18} /> Bình luận</button>
             </div>
             {openComments[post.id] && <div className="community-comments">
-              <form onSubmit={event => submitComment(event, post.id)}><img src={user?.avatarUrl} alt="" /><input aria-label="Viết bình luận" maxLength={500} placeholder="Viết bình luận..." value={commentDrafts[post.id] || ''} onChange={event => setCommentDrafts(previous => ({ ...previous, [post.id]: event.target.value }))} /><button type="submit" disabled={busyId === post.id || !commentDrafts[post.id]?.trim()} aria-label="Gửi bình luận"><Send size={17} /></button></form>
-              {(comments[post.id] || []).map(comment => <div className="community-comment" key={comment.id}><img src={comment.avatarUrl} alt="" /><div><strong>{comment.authorName}</strong><small>{timeLabel(comment.createdAt)}</small><p>{comment.content}</p></div>{(comment.authorId === user?.id || post.authorId === user?.id) && <button disabled={busyId === post.id} type="button" onClick={() => removeComment(post.id, comment.id)} title="Xóa bình luận" aria-label="Xóa bình luận"><Trash2 size={15} /></button>}</div>)}
+              <form onSubmit={event => submitComment(event, post.id)}><img src={backendResourceUrl(user?.avatarUrl)} alt="" /><input aria-label="Viết bình luận" maxLength={500} placeholder="Viết bình luận..." value={commentDrafts[post.id] || ''} onChange={event => setCommentDrafts(previous => ({ ...previous, [post.id]: event.target.value }))} /><button type="submit" disabled={busyId === post.id || !commentDrafts[post.id]?.trim()} aria-label="Gửi bình luận"><Send size={17} /></button></form>
+              {(comments[post.id] || []).map(comment => <div className="community-comment" key={comment.id}><img src={backendResourceUrl(comment.avatarUrl)} alt="" /><div><strong>{comment.authorName}</strong><small>{timeLabel(comment.createdAt)}</small><p>{comment.content}</p></div>{(comment.authorId === user?.id || post.authorId === user?.id) && <button disabled={busyId === post.id} type="button" onClick={() => removeComment(post.id, comment.id)} title="Xóa bình luận" aria-label="Xóa bình luận"><Trash2 size={15} /></button>}</div>)}
               {moreComments[post.id] && <button type="button" className="community-more-comments" onClick={() => loadMoreComments(post.id)}>Xem thêm bình luận</button>}
               {comments[post.id]?.length === 0 && <p className="community-muted">Hãy để lại bình luận đầu tiên.</p>}
             </div>}

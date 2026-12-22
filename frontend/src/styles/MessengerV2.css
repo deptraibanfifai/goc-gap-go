@@ -646,9 +646,14 @@ body:has(.messenger-v2) {
 .messenger-v2 .chat-message-sender { background: var(--m-bg-secondary); border-radius: 8px; padding: 2px 6px; font-size: 12px; }
 .messenger-v2 .chat-message-toolbar { position: relative; left: auto; right: auto; top: auto; transform: none; margin-top: 4px; padding: 0; border: 0; background: transparent; box-shadow: none; }
 .messenger-v2 .chat-message-toolbar > button { width: 44px; min-height: 44px; }
+.messenger-v2 .chat-message-row:has([aria-expanded="true"]) { position: relative; z-index: 30; }
 .messenger-v2 .chat-message-menu,
-.messenger-v2 .chat-emoji-picker { background: var(--m-dialog); border-color: var(--m-border); color: var(--m-text); backdrop-filter: blur(16px); }
-.messenger-v2 .chat-message-menu button { min-height: 44px; }
+.messenger-v2 .chat-emoji-picker {
+  background: var(--gg-strong); border-color: var(--m-border); color: var(--m-text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .24); z-index: 40;
+}
+.messenger-v2 .is-mine .chat-emoji-picker { left: auto; right: 0; }
+.messenger-v2 .chat-message-menu button { min-height: 40px; }
 .messenger-v2 .chat-reaction-list { flex-wrap: wrap; }
 .messenger-v2 .chat-reaction-list button { min-height: 44px; min-width: 44px; background: var(--m-bg-secondary); color: var(--m-text); }
 .messenger-v2 .chat-system-message span,
@@ -799,8 +804,20 @@ body:has(.messenger-v2) .glass-emoji-grid { grid-template-columns: repeat(6, min
 @media(max-width:760px) {
   .messenger-v2:not(.v2-show-inbox) .chat-navbar { display: none; }
   .messenger-v2:not(.v2-show-inbox) .v2-chat-header { padding: 8px 10px; }
-  .messenger-v2 .chat-message-toolbar { display: flex; justify-content: flex-end; gap: 2px; width: 100%; min-height: 44px; opacity: 1; pointer-events: auto; }
-  .messenger-v2 .chat-message-toolbar > button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; padding: 0; color: var(--m-text-secondary); }
+  .messenger-v2.messenger-glass .chat-message-toolbar,
+  .messenger-v2 .chat-message-toolbar {
+    display: inline-flex; width: fit-content; align-self: flex-start;
+    gap: 2px; min-height: 34px; padding: 2px 4px; margin-top: 4px;
+    border-radius: 999px; background: var(--m-bg-secondary);
+    border: 1px solid var(--m-border); box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    opacity: 1; pointer-events: auto;
+  }
+  .messenger-v2 .is-mine .chat-message-toolbar { align-self: flex-end; }
+  .messenger-v2 .chat-message-toolbar > button {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 32px; min-height: 32px; flex: 0 0 auto; padding: 0;
+    color: var(--m-text-secondary);
+  }
   .messenger-v2 .chat-message-toolbar .chat-action-label { display: none; }
   .messenger-v2 .chat-message-meta { font-size: 12px; }
   .messenger-v2 .chat-composer { padding-bottom: max(8px, env(safe-area-inset-bottom)); }

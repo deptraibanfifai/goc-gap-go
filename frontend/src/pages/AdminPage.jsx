@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Activity, ArrowDownLeft, ArrowUpRight, Check, Cloud, LayoutDashboard, LogOut, MessageSquare, Search, Shield, UserRound, Users, UserRoundX, UserRoundCheck, RefreshCw, Cable, List, Clock3, Radio } from 'lucide-react';
 import api from '../services/api';
+import { backendResourceUrl } from '../services/backendConfig';
 import { useAuth } from '../context/AuthContext';
 import ModalDialog from '../components/ModalDialog';
 import './AdminGlass.css';
@@ -137,7 +138,7 @@ export default function AdminPage() {
 function UsersTable({ users, currentUserId, onToggle }) {
   if (!users.length) return <div className="admin-empty">Chưa có tài khoản nào.</div>;
   return <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Kết nối</th><th className="align-right">Thao tác</th></tr></thead><tbody>{users.map((item) => <tr key={item.id}>
-    <td><div className="table-user"><img src={item.avatarUrl || '/images/goc-gap-go-logo.svg'} alt=""/><span><b>{item.fullName || item.username}</b><small>@{item.username}</small></span></div></td>
+    <td><div className="table-user"><img src={backendResourceUrl(item.avatarUrl) || '/images/goc-gap-go-logo.svg'} alt=""/><span><b>{item.fullName || item.username}</b><small>@{item.username}</small></span></div></td>
     <td><span className={`role-tag ${item.role === 'ROLE_ADMIN' ? 'role-admin' : ''}`}>{item.role === 'ROLE_ADMIN' ? 'Quản trị' : 'Thành viên'}</span></td>
     <td><span className={`state-tag ${item.status === 'ACTIVE' ? 'state-active' : 'state-banned'}`}><i/>{item.status === 'ACTIVE' ? 'Hoạt động' : 'Bị khóa'}</span></td>
     <td><span className={`online-state ${item.online ? 'is-online' : ''}`}><i/>{item.online ? 'Trực tuyến' : 'Ngoại tuyến'}</span></td>

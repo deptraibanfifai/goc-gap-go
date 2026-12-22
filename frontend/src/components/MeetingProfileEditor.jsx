@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Save } from 'lucide-react';
 import api from '../services/api';
+import { backendResourceUrl } from '../services/backendConfig';
 
 export default function MeetingProfileEditor({ user, onSaved }) {
   const [profile, setProfile] = useState({ bio: '', interests: '', openingQuestion: '', websiteUrl: '', visible: false });
@@ -36,7 +37,7 @@ export default function MeetingProfileEditor({ user, onSaved }) {
 
   return <section className="community-panel meeting-editor" id="meeting-profile">
     <div className="community-panel-label">HỒ SƠ GẶP GỠ CỦA BẠN</div>
-    <div className="meeting-editor-head"><img src={user?.avatarUrl} alt="" /><div><h2>{user?.fullName || user?.username}</h2><p>Chia sẻ điều bạn muốn người khác biết về mình.</p></div></div>
+    <div className="meeting-editor-head"><img src={backendResourceUrl(user?.avatarUrl)} alt="" /><div><h2>{user?.fullName || user?.username}</h2><p>Chia sẻ điều bạn muốn người khác biết về mình.</p></div></div>
     {loading ? <p>Đang tải hồ sơ...</p> : <form onSubmit={save}>
       <label>Giới thiệu ngắn<textarea maxLength={300} rows={3} value={profile.bio || ''} onChange={event => change('bio', event.target.value)} placeholder="Bạn thích làm gì vào cuối tuần?" /></label>
       <label>Sở thích <small>(phân cách bằng dấu phẩy)</small><input maxLength={300} value={profile.interests || ''} onChange={event => change('interests', event.target.value)} placeholder="Âm nhạc, cà phê, du lịch" /></label>

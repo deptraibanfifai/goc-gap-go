@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useChat } from '../context/ChatContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { backendResourceUrl } from '../services/backendConfig';
 import { X, Users, Check } from 'lucide-react';
 
 export default function NewGroupModal({ onClose }) {
@@ -97,7 +98,7 @@ export default function NewGroupModal({ onClose }) {
                     }`}
                   >
                     <div className="flex min-w-0 flex-1 items-center space-x-2.5">
-                      <img src={u.avatarUrl} alt="" className="w-8 h-8 shrink-0 rounded-full bg-slate-200 object-cover" />
+                      <img src={backendResourceUrl(u.avatarUrl)} alt="" className="w-8 h-8 shrink-0 rounded-full bg-slate-200 object-cover" />
                       <div className="min-w-0 flex-1">
                         <p className="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-slate-800">{u.fullName}</p>
                         <p className="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-slate-400">@{u.username}</p>

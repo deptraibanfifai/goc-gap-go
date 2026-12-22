@@ -206,7 +206,7 @@ export default function ChatWindow({ onBack }) {
   const otherMember = activeConversation.members?.find((m) => m.id !== user?.id);
   const avatar = activeConversation.type === 'GROUP'
     ? `https://api.dicebear.com/7.x/identicon/svg?seed=${activeConversation.id}`
-    : otherMember?.avatarUrl || 'https://api.dicebear.com/7.x/bottts/svg?seed=user';
+    : backendResourceUrl(otherMember?.avatarUrl) || 'https://api.dicebear.com/7.x/bottts/svg?seed=user';
   const media = messages.filter((m) => !m.deleted && ['IMAGE', 'FILE'].includes(m.messageType));
 
   const closeSearch = () => {

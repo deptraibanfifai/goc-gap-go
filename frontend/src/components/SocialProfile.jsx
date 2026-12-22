@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Camera, Link as LinkIcon, PenLine, Plus } from 'lucide-react';
 import api from '../services/api';
+import { backendResourceUrl } from '../services/backendConfig';
 import { useAuth } from '../context/AuthContext';
 import CommunityFeed from './CommunityFeed';
 import MeetingProfileEditor from './MeetingProfileEditor';
@@ -64,7 +65,7 @@ export default function SocialProfile({ userId }) {
   return <div className="social-profile-page social-user-profile">
     <div className="social-profile-cover" aria-hidden="true" />
     <div className="social-profile-identity">
-      <div className="social-profile-avatar"><img src={own ? user?.avatarUrl : profile.avatarUrl} alt="Ảnh đại diện" />{own && <label title="Đổi ảnh đại diện"><Camera size={18} /><input type="file" accept="image/png,image/jpeg" hidden disabled={busy} onChange={avatarChange} /></label>}</div>
+      <div className="social-profile-avatar"><img src={backendResourceUrl(own ? user?.avatarUrl : profile.avatarUrl)} alt="Ảnh đại diện" />{own && <label title="Đổi ảnh đại diện"><Camera size={18} /><input type="file" accept="image/png,image/jpeg" hidden disabled={busy} onChange={avatarChange} /></label>}</div>
       <div><h1>{profile.fullName}</h1><p>@{profile.username}</p>{status && <span className="social-status-pill">{status}</span>}</div>
       {own && <button className="community-quiet" type="button" onClick={() => setEditing(!editing)}><PenLine size={16} /> {editing ? 'Đóng chỉnh sửa' : 'Chỉnh sửa hồ sơ'}</button>}
     </div>

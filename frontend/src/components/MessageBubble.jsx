@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bot, CornerUpLeft, SmilePlus, MoreHorizontal, Pencil, Trash2, FileDown, Phone, Video, PhoneMissed } from 'lucide-react';
 import api from '../services/api';
+import { backendResourceUrl } from '../services/backendConfig';
 import { getChatTheme } from '../utils/chatTheme';
 import ReactionPicker from './ReactionPicker';
 import { getSticker } from '../utils/stickers';
@@ -70,7 +71,7 @@ export default function MessageBubble({ message, isMine, showSender, senderDispl
     <div className={`chat-message-row ${isMine ? 'is-mine' : 'is-theirs'}`}>
       {!isMine && (isAi ? <span className="chat-message-avatar chat-ai-avatar" aria-hidden="true"><Bot size={18} /></span> : (
         <img
-          src={message.senderAvatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=user'}
+          src={backendResourceUrl(message.senderAvatar) || 'https://api.dicebear.com/7.x/bottts/svg?seed=user'}
           alt=""
           className="chat-message-avatar"
         />

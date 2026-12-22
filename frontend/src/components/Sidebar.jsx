@@ -4,6 +4,7 @@ import { Search, Users, MessageCircle, SquarePen } from 'lucide-react';
 import { useChat } from '../context/ChatContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { backendResourceUrl } from '../services/backendConfig';
 import StatusNotes from './StatusNotes';
 
 const preview = (message, me) => {
@@ -58,7 +59,7 @@ export default function Sidebar({ onOpenNewGroup, onSelectConversation }) {
     : (() => { const other = conv.members?.find(member => member.id !== user.id); return other?.nickname || other?.fullName || 'Người dùng'; })();
   const avatar = conv => conv.type === 'GROUP'
     ? `https://api.dicebear.com/7.x/identicon/svg?seed=${conv.id}`
-    : conv.members?.find(member => member.id !== user.id)?.avatarUrl;
+    : backendResourceUrl(conv.members?.find(member => member.id !== user.id)?.avatarUrl);
   const open = async person => {
     try { await startDirectChat(person.id); setQuery(''); onSelectConversation?.(); }
     catch (failure) { setError(failure.response?.data?.message || 'Không mở được đoạn chat.'); }
@@ -75,7 +76,7 @@ export default function Sidebar({ onOpenNewGroup, onSelectConversation }) {
     <div className="chat-conversation-list v2-conversation-list">
       {error && <p role="alert" className="v2-list-error">{error}</p>}
       {query.trim() ? loading ? <p className="v2-list-empty" role="status">Đang tìm bạn bè…</p> : results.length ? results.map(person => <button key={person.id} type="button" className="v2-conversation" onClick={() => open(person)}>
-        <span className="v2-avatar"><img src={person.avatarUrl} alt="" />{onlineUserIds.has(person.id) && <i />}</span><span className="v2-conversation-copy"><strong>{person.fullName}</strong><small>@{person.username}</small></span><MessageCircle size={17} />
+        <span className="v2-avatar"><img src={backendResourceUrl(person.avatarUrl)} alt="" />{onlineUserIds.has(person.id) && <i />}</span><span className="v2-conversation-copy"><strong>{person.fullName}</strong><small>@{person.username}</small></span><MessageCircle size={17} />
       </button>) : <div className="v2-list-empty">Chưa tìm thấy bạn bè.<Link to="/">Đến cộng đồng</Link></div> : items.length ? items.map(conv => {
         const selected = conv.id === activeConversation?.id;
         const other = conv.members?.find(member => member.id !== user.id);
@@ -85,6 +86,6 @@ export default function Sidebar({ onOpenNewGroup, onSelectConversation }) {
         </button>;
       }) : <div className="v2-list-empty"><MessageCircle size={30} /><strong>{filter === 'unread' ? 'Bạn đã đọc hết tin nhắn' : filter === 'groups' ? 'Chưa có nhóm nào' : 'Bắt đầu một cuộc trò chuyện'}</strong><span>Tìm bạn bè hoặc tạo một nhóm mới.</span></div>}
     </div>
-    <div className="v2-inbox-footer"><span className="v2-avatar"><img src={user.avatarUrl} alt="" /><i /></span><div><strong>{user.fullName}</strong><small>Chào bạn, rất vui được kết nối.</small></div></div>
+    <div className="v2-inbox-footer"><span className="v2-avatar"><img src={backendResourceUrl(user.avatarUrl)} alt="" /><i /></span><div><strong>{user.fullName}</strong><small>Chào bạn, rất vui được kết nối.</small></div></div>
   </aside>;
 }

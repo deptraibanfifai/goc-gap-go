@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bot, LogOut, MessageCircle, Shield, UsersRound, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { backendResourceUrl } from '../services/backendConfig';
 import ProfileModal from './ProfileModal';
 export default function Navbar({ onOpenAiChat }) {
   const { user, logout, isAdmin } = useAuth();
@@ -24,7 +25,7 @@ export default function Navbar({ onOpenAiChat }) {
       </div>
       <div className="chat-rail-bottom">
         <button type="button" className="chat-rail-action" onClick={toggle} aria-label={dark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={dark ? 'Giao diện sáng' : 'Giao diện tối'}>{dark ? <Sun size={20} /> : <Moon size={20} />}</button>
-        <button type="button" className="chat-rail-action v2-profile-action" onClick={() => setProfile(true)} aria-label="Hồ sơ của tôi" title="Hồ sơ của tôi"><img src={user?.avatarUrl} alt="" /></button>
+        <button type="button" className="chat-rail-action v2-profile-action" onClick={() => setProfile(true)} aria-label="Hồ sơ của tôi" title="Hồ sơ của tôi"><img src={backendResourceUrl(user?.avatarUrl)} alt="" /></button>
         <button type="button" className="chat-rail-action" onClick={() => { logout(); navigate('/login'); }} aria-label="Đăng xuất" title="Đăng xuất"><LogOut size={19} /></button>
       </div>
     </nav>
