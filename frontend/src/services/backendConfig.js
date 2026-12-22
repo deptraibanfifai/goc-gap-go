@@ -17,6 +17,10 @@ export const API_CONFIGURATION_ERROR = viteEnv.PROD && !BACKEND_ORIGIN
   : '';
 export const API_BASE_URL = BACKEND_ORIGIN ? `${BACKEND_ORIGIN}/api` : '/api';
 
+export function backendResourceUrl(url, backendOrigin = BACKEND_ORIGIN) {
+  return url?.startsWith('/api/') && backendOrigin ? `${backendOrigin}${url}` : url;
+}
+
 export function getWebSocketUrl() {
   if (API_CONFIGURATION_ERROR) return null;
   if (BACKEND_ORIGIN) {

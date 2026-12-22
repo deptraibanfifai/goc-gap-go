@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { MessageCircle, PenLine, Send, Trash2, Sparkles, ImagePlus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import { backendResourceUrl } from '../services/backendConfig';
 import EmojiPicker from './EmojiPicker';
 
 const timeLabel = value => {
@@ -211,7 +212,7 @@ export default function CommunityFeed({ user, onError, authorId }) {
               {post.authorId === user?.id && <div className="social-own-actions"><button type="button" disabled={busyId === post.id} title="Sửa bài viết" onClick={() => { setEditingId(post.id); setEditDraft(post.content); }}><PenLine size={17} /></button><button type="button" disabled={busyId === post.id} title="Xóa bài viết" onClick={() => remove(post.id)}><Trash2 size={17} /></button></div>}
             </div>
             {editingId === post.id ? <div className="social-edit-post"><textarea maxLength={2000} value={editDraft} onChange={event => setEditDraft(event.target.value)} aria-label="Sửa bài viết" /><button type="button" onClick={() => setEditingId(null)}>Hủy</button><button type="button" disabled={busyId === post.id} onClick={() => saveEdit(post.id)}>Lưu</button></div> : <p className="community-post-content">{post.content}</p>}
-            {post.mediaUrl && <div className="social-post-media">{post.mediaType === 'VIDEO' ? <video controls preload="metadata" src={post.mediaUrl} /> : <img loading="lazy" src={post.mediaUrl} alt="Ảnh trong bài viết" />}</div>}
+            {post.mediaUrl && <div className="social-post-media">{post.mediaType === 'VIDEO' ? <video controls preload="metadata" src={backendResourceUrl(post.mediaUrl)} /> : <img loading="lazy" src={backendResourceUrl(post.mediaUrl)} alt="Ảnh trong bài viết" />}</div>}
             <div className="community-post-counts"><span>{post.likes} lượt thích</span><span>{post.comments} bình luận</span></div>
             <div className="community-post-actions">
               <div className="social-reaction-control"><button type="button" aria-pressed={post.likedByMe} disabled={busyId === post.id} onClick={() => toggleLike(post, post.myReaction || 'LIKE')}><span className="glass-selected-reaction" aria-hidden="true">{reactions.find(item => item[0] === (post.myReaction || 'LIKE'))?.[1] || '👍'}</span> {reactions.find(item => item[0] === post.myReaction)?.[2] || 'Thích'}</button><button type="button" aria-label="Chọn cảm xúc" aria-expanded={reactionOpen === post.id} onClick={() => setReactionOpen(reactionOpen === post.id ? null : post.id)}>▾</button>{reactionOpen === post.id && <div className="social-reaction-menu">{reactions.map(([type, emoji, label]) => <button type="button" key={type} title={label} aria-label={label} onClick={() => toggleLike(post, type)}>{emoji}</button>)}</div>}</div>

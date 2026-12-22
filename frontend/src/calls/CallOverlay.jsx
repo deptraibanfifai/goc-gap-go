@@ -4,7 +4,7 @@ import {
   ArrowLeftRight, Maximize2, Mic, MicOff, Minimize2, Phone, PhoneOff,
   Sparkles, Video, VideoOff, Volume2, VolumeX, X,
 } from 'lucide-react';
-import { BACKEND_ORIGIN } from '../services/backendConfig';
+import { backendResourceUrl } from '../services/backendConfig';
 import FilterTray from './FilterTray';
 import './CallOverlay.css';
 
@@ -85,7 +85,7 @@ function Portrait({ name, url, stream, ringing }) {
   return <div className="call-portrait" aria-hidden="true">
     <div ref={halo} className={ringing ? 'call-halo is-ringing' : 'call-halo'} />
     {url && !failed
-      ? <img src={url.startsWith('/api/') ? BACKEND_ORIGIN + url : url} onError={() => setFailed(true)} alt="" />
+      ? <img src={backendResourceUrl(url)} onError={() => setFailed(true)} alt="" />
       : <span>{initials}</span>}
   </div>;
 }
