@@ -28,9 +28,9 @@ public class CommunityMediaStorage {
         if (file == null || file.isEmpty() || file.getSize() > 20L * 1024 * 1024)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh hoặc video phải nhỏ hơn 20 MB");
         byte[] signature;
-        try (var input = file.getInputStream()) { signature = input.readNBytes(16); }
+        try (var input = file.getInputStream()) { signature = input.readNBytes(30); }
         String extension = extension(signature);
-        if (extension == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ hỗ trợ PNG, JPEG, MP4 hoặc WebM");
+        if (extension == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ hỗ trợ PNG, JPG, WebP, MP4 hoặc WebM");
         if (extension.equals("png") || extension.equals("jpg")) {
             try (var raw = file.getInputStream(); var input = ImageIO.createImageInputStream(raw)) {
                 if (input == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh không hợp lệ");
@@ -43,6 +43,11 @@ public class CommunityMediaStorage {
                         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh quá lớn");
                 } finally { reader.dispose(); }
             }
+        } else if (extension.equals("webp")) {
+            long[] dimensions = webpDimensions(signature, file.getSize());
+            if (dimensions == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh WebP không hợp lệ");
+            if (dimensions[0] * dimensions[1] > 20_000_000)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ảnh quá lớn");
         }
         Files.createDirectories(folder);
         String id = UUID.randomUUID() + "." + extension;
@@ -56,7 +61,7 @@ public class CommunityMediaStorage {
         Path path = path(id);
         if (!Files.isRegularFile(path)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         String mime = switch (id.substring(id.lastIndexOf('.') + 1)) {
-            case "png" -> "image/png"; case "jpg" -> "image/jpeg";
+            case "png" -> "image/png"; case "jpg" -> "image/jpeg"; case "webp" -> "image/webp";
             case "mp4" -> "video/mp4";
             default -> "video/webm";
         };
@@ -72,7 +77,7 @@ public class CommunityMediaStorage {
     }
 
     private Path path(String id) {
-        if (!id.matches("[0-9a-f-]{36}\\.(png|jpg|mp4|webm)"))
+        if (!id.matches("[0-9a-f-]{36}\\.(png|jpg|webp|mp4|webm)"))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return folder.resolve(id);
     }
@@ -80,9 +85,47 @@ public class CommunityMediaStorage {
     private String extension(byte[] b) {
         if (b.length >= 8 && Arrays.equals(Arrays.copyOf(b, 8), new byte[]{(byte)137, 80, 78, 71, 13, 10, 26, 10})) return "png";
         if (b.length >= 3 && (b[0] & 255) == 255 && (b[1] & 255) == 216 && (b[2] & 255) == 255) return "jpg";
+        if (b.length >= 16 && ascii(b, 0, "RIFF") && ascii(b, 8, "WEBP")) return "webp";
         if (b.length >= 8 && ascii(b, 4, "ftyp")) return "mp4";
         if (b.length >= 4 && (b[0] & 255) == 0x1a && (b[1] & 255) == 0x45 && (b[2] & 255) == 0xdf && (b[3] & 255) == 0xa3) return "webm";
         return null;
+    }
+
+    private long[] webpDimensions(byte[] b, long fileSize) {
+        if (b.length < 20 || !ascii(b, 0, "RIFF") || !ascii(b, 8, "WEBP")) return null;
+        long riffSize = littleEndian32(b, 4);
+        long chunkSize = littleEndian32(b, 16);
+        if (riffSize < 12 || riffSize + 8 > fileSize || chunkSize > riffSize - 12 || chunkSize + 20 > fileSize)
+            return null;
+
+        long width;
+        long height;
+        if (ascii(b, 12, "VP8X")) {
+            if (chunkSize < 10 || b.length < 30 || b[21] != 0 || b[22] != 0 || b[23] != 0) return null;
+            width = littleEndian24(b, 24) + 1;
+            height = littleEndian24(b, 27) + 1;
+        } else if (ascii(b, 12, "VP8L")) {
+            if (chunkSize < 5 || b.length < 25 || b[20] != 0x2f) return null;
+            width = 1L + (b[21] & 255) + ((b[22] & 0x3f) << 8);
+            height = 1L + ((b[22] & 0xc0) >>> 6) + ((b[23] & 255) << 2) + ((b[24] & 0x0f) << 10);
+        } else if (ascii(b, 12, "VP8 ")) {
+            if (chunkSize < 10 || b.length < 30 || (b[23] & 255) != 0x9d || b[24] != 1 || b[25] != 0x2a)
+                return null;
+            width = (b[26] & 255) | ((b[27] & 0x3f) << 8);
+            height = (b[28] & 255) | ((b[29] & 0x3f) << 8);
+        } else {
+            return null;
+        }
+        return width > 0 && height > 0 ? new long[]{width, height} : null;
+    }
+
+    private long littleEndian32(byte[] b, int offset) {
+        return (b[offset] & 255L) | ((b[offset + 1] & 255L) << 8)
+                | ((b[offset + 2] & 255L) << 16) | ((b[offset + 3] & 255L) << 24);
+    }
+
+    private long littleEndian24(byte[] b, int offset) {
+        return (b[offset] & 255L) | ((b[offset + 1] & 255L) << 8) | ((b[offset + 2] & 255L) << 16);
     }
 
     private boolean ascii(byte[] b, int at, String text) {

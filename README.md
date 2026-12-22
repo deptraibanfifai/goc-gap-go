@@ -5,7 +5,7 @@ Dự án đồ án cơ sở: mạng xã hội gặp gỡ, kết bạn và trò c
 ## Chức năng hiện có
 
 - Đăng nhập/đăng ký, xác minh email, tài khoản admin quản lý riêng.
-- Bảng tin: đăng văn bản hoặc một ảnh PNG/JPEG hay video MP4/WebM từ máy (tối đa 20 MB), thích hoặc chọn 7 cảm xúc, bình luận, sửa và xóa bài của mình.
+- Bảng tin: đăng caption kèm ảnh PNG, JPG (JPEG) hoặc WebP (tải lên hoặc chụp trực tiếp bằng camera), hay video MP4/WebM từ máy (tối đa 20 MB), thích hoặc chọn 7 cảm xúc, bình luận, sửa và xóa bài của mình.
 - Bạn bè: lời mời, gợi ý hồ sơ công khai, chặn; chỉ hai người đã kết bạn mới nhắn tin riêng.
 - Trang cá nhân: ảnh đại diện tải từ máy, giới thiệu, sở thích, website có thể bấm, trạng thái 24 giờ và các bài đã đăng.
 - Menu avatar: trang cá nhân, giao diện sáng/tối, đăng xuất. Biểu tượng Messenger dẫn vào chat tích hợp.

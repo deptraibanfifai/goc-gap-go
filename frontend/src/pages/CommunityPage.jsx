@@ -119,7 +119,7 @@ export default function CommunityPage() {
         <button type="button" className="community-brand" onClick={() => setSection('feed')} aria-label="Góc Gặp Gỡ, về bảng tin"><img src="/images/goc-gap-go-logo.svg" alt="" /><span>Góc Gặp Gỡ</span></button>
         <nav aria-label="Điều hướng chính" className="social-top-nav">
           <button type="button" className={section === 'feed' ? 'selected' : ''} onClick={() => setSection('feed')} aria-label="Bảng tin" title="Bảng tin"><Home size={24} /></button>
-          <button type="button" className={['connections', 'discover'].includes(section) ? 'selected' : ''} onClick={() => setSection('connections')} aria-label="Bạn bè" title="Bạn bè"><UsersRound size={24} />{incoming.length > 0 && <i className="social-badge">{incoming.length}</i>}</button>
+          <button type="button" className={section === 'connections' ? 'selected' : ''} onClick={() => setSection('connections')} aria-label="Bạn bè" title="Bạn bè"><UsersRound size={24} />{incoming.length > 0 && <i className="social-badge">{incoming.length}</i>}</button>
           <button type="button" className={section === 'discover' ? 'selected' : ''} onClick={() => setSection('discover')} aria-label="Khám phá" title="Khám phá"><Heart size={23} /></button>
         </nav>
         <div className="social-top-actions"><Link to="/chat" title="Mở Messenger" aria-label="Mở Messenger"><MessageCircle size={23} /></Link>

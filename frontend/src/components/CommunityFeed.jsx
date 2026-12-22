@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { MessageCircle, PenLine, Send, Trash2, Sparkles, ImagePlus, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera, MessageCircle, PenLine, Send, Trash2, Sparkles, ImagePlus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { backendResourceUrl } from '../services/backendConfig';
+import { getCameraCaptureSize } from '../utils/cameraCapture';
 import EmojiPicker from './EmojiPicker';
 
 const timeLabel = value => {
@@ -21,6 +22,8 @@ export default function CommunityFeed({ user, onError, authorId }) {
   const [draft, setDraft] = useState('');
   const [file, setFile] = useState(null);
   const [filePreview, setFilePreview] = useState('');
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const videoRef = useRef(null);
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState('');
   const [reactionOpen, setReactionOpen] = useState(null);
@@ -54,16 +57,80 @@ export default function CommunityFeed({ user, onError, authorId }) {
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+  useEffect(() => {
+    if (!cameraOpen) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      onError('Trình duyệt không hỗ trợ camera hoặc trang chưa dùng HTTPS.');
+      setCameraOpen(false);
+      return;
+    }
+
+    let stream;
+    let cancelled = false;
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+      .then(cameraStream => {
+        if (cancelled) {
+          cameraStream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        stream = cameraStream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCameraOpen(false);
+        onError('Không mở được camera. Hãy kiểm tra quyền truy cập camera của trình duyệt.');
+      });
+
+    return () => {
+      cancelled = true;
+      stream?.getTracks().forEach(track => track.stop());
+      if (videoRef.current) videoRef.current.srcObject = null;
+    };
+  }, [cameraOpen, onError]);
+
+  const selectFile = selected => {
+    if (!['image/png', 'image/jpeg', 'image/webp', 'video/mp4', 'video/webm'].includes(selected.type) || selected.size > 20 * 1024 * 1024) {
+      onError('Chọn ảnh PNG/JPG/WebP hoặc video MP4/WebM, tối đa 20 MB.');
+      return false;
+    }
+    setFile(selected);
+    setCameraOpen(false);
+    onError('');
+    return true;
+  };
+
   const pickFile = event => {
     const selected = event.target.files?.[0];
     event.target.value = '';
     if (!selected) return;
-    if (!['image/png', 'image/jpeg', 'video/mp4', 'video/webm'].includes(selected.type) || selected.size > 20 * 1024 * 1024) {
-      onError('Chọn ảnh PNG/JPEG hoặc video MP4/WebM, tối đa 20 MB.');
+    selectFile(selected);
+  };
+
+  const capturePhoto = () => {
+    const video = videoRef.current;
+    const size = video && getCameraCaptureSize(video.videoWidth, video.videoHeight);
+    if (!video || !size) {
+      onError('Camera chưa sẵn sàng. Vui lòng đợi hình ảnh hiện lên rồi chụp lại.');
       return;
     }
-    setFile(selected);
-    onError('');
+
+    const canvas = document.createElement('canvas');
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      onError('Không thể xử lý ảnh chụp trên trình duyệt này.');
+      return;
+    }
+    context.drawImage(video, 0, 0, size.width, size.height);
+    canvas.toBlob(blob => {
+      if (!blob) {
+        onError('Không thể tạo ảnh chụp. Vui lòng thử lại.');
+        return;
+      }
+      selectFile(new File([blob], `goc-gap-go-${Date.now()}.jpg`, { type: 'image/jpeg' }));
+    }, 'image/jpeg', 0.9);
   };
 
   const publish = async event => {
@@ -201,7 +268,8 @@ export default function CommunityFeed({ user, onError, authorId }) {
         <label htmlFor="community-post-content" className="sr-only">Nội dung bài viết</label>
         <textarea id="community-post-content" rows={3} maxLength={2000} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Bạn muốn chia sẻ gì để bắt đầu làm quen?" />
         {file && <div className="social-media-preview">{file.type.startsWith('video/') ? <video src={filePreview} controls /> : <img src={filePreview} alt="Ảnh sẽ đăng" />}<button type="button" onClick={() => setFile(null)} aria-label="Bỏ tệp"><X size={17} /></button></div>}
-        <div className="social-file-picker"><EmojiPicker onSelect={emoji => setDraft(text => (text + emoji).slice(0, 2000))} /><label><ImagePlus size={18} /> Ảnh hoặc video<input type="file" accept="image/png,image/jpeg,video/mp4,video/webm" onChange={pickFile} hidden /></label><span>Tối đa 20 MB</span></div>
+        <div className="social-file-picker"><EmojiPicker onSelect={emoji => setDraft(text => (text + emoji).slice(0, 2000))} /><label><ImagePlus size={18} /> Ảnh hoặc video<input type="file" accept=".jpg,.jpeg,.webp,.png,.mp4,.webm,image/png,image/jpeg,image/webp,video/mp4,video/webm" onChange={pickFile} hidden /></label><button className="community-quiet social-camera-toggle" type="button" onClick={() => { onError(''); setCameraOpen(open => !open); }}><Camera size={17} /> {cameraOpen ? 'Đóng camera' : 'Chụp ảnh'}</button><span>Tối đa 20 MB</span></div>
+        {cameraOpen && <div className="social-camera-capture"><video ref={videoRef} autoPlay muted playsInline aria-label="Xem trước camera" /><div className="social-camera-actions"><button className="community-action" type="button" onClick={capturePhoto}><Camera size={17} /> Chụp ảnh</button><button className="community-quiet" type="button" onClick={() => setCameraOpen(false)}>Hủy</button></div></div>}
         <div className="community-compose-bottom"><span>{draft.length}/2000 ký tự</span><button type="submit" disabled={posting || (!draft.trim() && !file)}><PenLine size={16} /> {posting ? 'Đang đăng...' : 'Đăng bài'}</button></div>
       </form>}
       {loading ? <p className="community-placeholder">Đang tải bảng tin...</p> : posts.length === 0
