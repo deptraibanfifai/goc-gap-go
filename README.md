@@ -115,9 +115,15 @@ Trên máy Linux đã chuẩn bị, từ thư mục gốc dự án:
 docker compose up -d --build
 ```
 
-Mở **http://localhost:8086**. Compose chạy ba dịch vụ: `web` (Nginx + React),
-`backend` (Java), `db` (MySQL). API và WebSocket đi qua cùng cổng 8086;
-không cần chạy riêng Vite/Maven. Backend và database chỉ mở trong mạng Docker.
+Mở **http://localhost:8086**. Compose chạy frontend `web` (Nginx + React),
+`backend` (Java), `db` (MySQL), proxy Ollama và `cloudflared`. API và WebSocket
+đi qua cùng cổng 8086; không cần chạy riêng Vite/Maven. Backend và database
+chỉ mở trong mạng Docker.
+
+`cloudflared` tạo Quick Tunnel với URL công khai tạm thời; xem URL bằng
+`docker compose logs cloudflared`. Bất kỳ ai có URL đều có thể truy cập ứng dụng;
+không dùng Quick Tunnel cho dữ liệu nhạy cảm. Dừng dịch vụ này bằng
+`docker compose stop cloudflared`.
 
 - Cấu hình/key: `backend/application-local.properties`. Điền `app.jwt.secret`
   bằng kết quả `openssl rand -base64 32` trước khi đăng nhập.
