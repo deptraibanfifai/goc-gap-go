@@ -2,6 +2,7 @@ package com.smartmessenger.service;
 
 import com.smartmessenger.dto.UserDto;
 import com.smartmessenger.model.User;
+import com.smartmessenger.model.Role;
 import com.smartmessenger.model.UserStatus;
 import com.smartmessenger.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -53,7 +54,7 @@ public class UserService {
     public List<UserDto> getNotes() {
         var now = java.time.LocalDateTime.now();
         return userRepository.findAll().stream()
-                .filter(u -> u.getStatus() == UserStatus.ACTIVE && u.getStatusText() != null
+                .filter(u -> u.getRole() == Role.ROLE_USER && u.getStatus() == UserStatus.ACTIVE && u.getStatusText() != null
                         && u.getStatusExpiresAt() != null && u.getStatusExpiresAt().isAfter(now))
                 .map(u -> UserDto.fromEntity(u, presenceService.isUserOnline(u.getId())))
                 .collect(Collectors.toList());
@@ -81,7 +82,7 @@ public class UserService {
     public List<UserDto> searchUsers(String keyword, String currentUsername) {
         return userRepository.searchUsers(keyword).stream()
                 .filter(u -> !u.getUsername().equalsIgnoreCase(currentUsername))
-                .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                .filter(u -> u.getRole() == Role.ROLE_USER && u.getStatus() == UserStatus.ACTIVE)
                 .map(u -> UserDto.fromEntity(u, presenceService.isUserOnline(u.getId())))
                 .collect(Collectors.toList());
     }
@@ -89,7 +90,7 @@ public class UserService {
     public List<UserDto> getAllActiveUsers(String currentUsername) {
         return userRepository.findAll().stream()
                 .filter(u -> !u.getUsername().equalsIgnoreCase(currentUsername))
-                .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                .filter(u -> u.getRole() == Role.ROLE_USER && u.getStatus() == UserStatus.ACTIVE)
                 .map(u -> UserDto.fromEntity(u, presenceService.isUserOnline(u.getId())))
                 .collect(Collectors.toList());
     }

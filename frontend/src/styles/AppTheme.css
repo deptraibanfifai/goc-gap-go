@@ -1,50 +1,50 @@
-/* Shared app surfaces; the existing components keep their behavior. */
+/* Shared colors and surfaces for light and dark mode. */
 :root {
-  --gg-ground: #FFFAF6;
-  --gg-ink: #342317;
-  --gg-muted: #937E6E;
-  --gg-accent: #BF531D;
-  --gg-accent-ink: #973E16;
-  --gg-amber: #A84718;
-  --gg-hover: #fff4e9;
-  --gg-cover-a: #e5c3a4;
-  --gg-cover-b: #fff0e3;
-  --gg-cover-ink: #72543d;
-  --gg-glass: #FFFFFF;
-  --gg-strong: #FFFDFA;
-  --gg-line: #F0DFD1;
-  --gg-shine: rgba(255,255,255,.9);
-  --gg-scene: radial-gradient(ellipse at 12% 15%,#f8e6d5,transparent 40%),radial-gradient(ellipse at 90% 88%,#f5e9de,transparent 42%),linear-gradient(130deg,#FFFAF6,#fff7f0 60%,#FFFAF6);
+  --gg-ground: #f4ede5;
+  --gg-ink: #302820;
+  --gg-muted: #756353;
+  --gg-accent: #b94f24;
+  --gg-accent-ink: #933d1c;
+  --gg-amber: #a14125;
+  --gg-hover: #f7e9dc;
+  --gg-cover-a: #d5b79b;
+  --gg-cover-b: #eee0cf;
+  --gg-cover-ink: #64482e;
+  --gg-glass: rgba(255, 252, 247, .78);
+  --gg-strong: #fffcf8;
+  --gg-float: rgba(255, 252, 247, .92);
+  --gg-line: rgba(134, 91, 57, .18);
+  --gg-shine: rgba(255, 255, 255, .95);
+  --gg-shadow: 0 12px 36px rgba(81, 51, 28, .09), inset 0 1px 0 var(--gg-shine);
+  --gg-scene: radial-gradient(ellipse at 8% 18%, #e4c6a9, transparent 48%), radial-gradient(ellipse at 92% 78%, #d9dfd5, transparent 46%), linear-gradient(135deg, #f5eee5, #eee4d7);
+  --gg-auth-tint: linear-gradient(100deg, rgba(39, 29, 19, .1), rgba(77, 48, 25, .24));
+  --gg-auth-card: rgba(255, 249, 240, .87);
   --lg-bg: var(--gg-ground); --lg-ink: var(--gg-ink); --lg-muted: var(--gg-muted);
-  --lg-card: var(--gg-glass); --lg-card-strong: var(--gg-strong); --lg-line: var(--gg-line);
-  --lg-field: var(--gg-strong); --lg-hover: rgba(255,255,255,.5); --lg-accent: var(--gg-accent);
-  --lg-soft: rgba(191,83,29,.12); --lg-backdrop: var(--gg-scene);
-  --lg-shadow: 0 18px 52px rgba(54,30,60,.12),inset 0 1px 0 var(--gg-shine);
+  --lg-card: var(--gg-glass); --lg-card-strong: var(--gg-float); --lg-line: var(--gg-line);
+  --lg-field: var(--gg-strong); --lg-hover: var(--gg-hover); --lg-accent: var(--gg-accent);
+  --lg-soft: rgba(185, 79, 36, .12); --lg-backdrop: var(--gg-scene); --lg-shadow: var(--gg-shadow);
   color-scheme: light;
 }
-/* Warm dark mode: the switch changes the full application palette while keeping the same brand. */
 :root[data-glass-theme="dark"] {
-  --gg-ground:#21170f; --gg-ink:#fff3e6; --gg-muted:#d2b8a0;
-  --gg-accent:#ef8850; --gg-accent-ink:#ffd0ad; --gg-amber:#ffad7d;
-  --gg-hover:#3a291c; --gg-cover-a:#593b28; --gg-cover-b:#8a4b2a; --gg-cover-ink:#fff3e6;
-  --gg-glass:#302217; --gg-strong:#3b2a1d; --gg-line:rgba(243,211,185,.17); --gg-shine:rgba(255,243,230,.12);
-  --gg-scene:radial-gradient(ellipse at 12% 15%,rgba(191,83,29,.2),transparent 40%),radial-gradient(ellipse at 90% 88%,rgba(128,72,38,.18),transparent 42%),linear-gradient(130deg,#21170f,#2a1b12 60%,#21170f);
-  --lg-bg:var(--gg-ground); --lg-ink:var(--gg-ink); --lg-muted:var(--gg-muted);
-  --lg-card:var(--gg-glass); --lg-card-strong:var(--gg-strong); --lg-line:var(--gg-line);
-  --lg-field:var(--gg-strong); --lg-hover:var(--gg-hover); --lg-accent:var(--gg-accent);
-  --lg-soft:rgba(239,136,80,.16); --lg-backdrop:var(--gg-scene);
-  --lg-shadow:0 18px 52px rgba(0,0,0,.24),inset 0 1px 0 var(--gg-shine);
-  color-scheme:dark;
+  --gg-ground: #211e1b; --gg-ink: #f7eee4; --gg-muted: #c6b4a3;
+  --gg-accent: #f29b65; --gg-accent-ink: #ffbd91; --gg-amber: #ffb18a;
+  --gg-hover: #42362d; --gg-cover-a: #584737; --gg-cover-b: #6b503c; --gg-cover-ink: #f7eee4;
+  --gg-glass: rgba(47, 40, 34, .8); --gg-strong: #362e27; --gg-float: rgba(46, 39, 33, .95);
+  --gg-line: rgba(240, 214, 188, .18); --gg-shine: rgba(255, 232, 210, .15);
+  --gg-shadow: 0 14px 40px rgba(0, 0, 0, .24), inset 0 1px 0 var(--gg-shine);
+  --gg-scene: radial-gradient(ellipse at 8% 18%, #4d3728, transparent 48%), radial-gradient(ellipse at 92% 78%, #313f38, transparent 46%), linear-gradient(135deg, #211e1b, #29221c);
+  --gg-auth-tint: linear-gradient(100deg, rgba(17, 18, 19, .22), rgba(25, 19, 15, .48));
+  --gg-auth-card: rgba(35, 30, 26, .9);
+  --lg-soft: rgba(242, 155, 101, .16);
+  color-scheme: dark;
 }
 body { background: var(--gg-ground); color: var(--gg-ink); font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-:where(.auth-scene,.community-page.social-community,.glass-admin,.social-profile-standalone) { background: var(--gg-scene); color: var(--gg-ink); }
+:where(.community-page.social-community,.glass-admin,.social-profile-standalone) { background: var(--gg-scene); color: var(--gg-ink); }
 :where(.auth-scene .auth-glass,.community-page .community-panel,.community-page .community-compose,.community-page .community-post,.community-page .community-card,.community-page .social-empty,.community-page .social-side-card,.glass-admin .bg-white,.glass-admin > header,.messenger-dialog,.ai-chat-dialog) {
   background: var(--gg-glass); color: var(--gg-ink); border: 1px solid var(--gg-line);
-  border-radius: 22px; box-shadow: var(--lg-shadow); backdrop-filter: blur(16px) saturate(125%);
+  border-radius: 22px; box-shadow: var(--lg-shadow); backdrop-filter: blur(20px) saturate(120%); -webkit-backdrop-filter: blur(20px) saturate(120%);
 }
-.auth-scene { background-image: var(--gg-scene); }
-.auth-scene::before { background: none; }
-.auth-scene .auth-glass { background: var(--gg-glass); }
+
 :where(.auth-scene,.community-page,.glass-admin,.messenger-dialog,.ai-chat-dialog) :is(input,textarea,select) { color: var(--gg-ink); background: var(--gg-strong); border: 1px solid var(--gg-line); border-radius: 14px; font-size: max(16px,1em); }
 :where(.auth-scene,.community-page,.glass-admin,.messenger-dialog,.ai-chat-dialog) :is(input,textarea)::placeholder { color: var(--gg-muted); }
 :where(.auth-scene,.community-page,.glass-admin,.messenger-dialog,.ai-chat-dialog) :is(button,a,input,textarea,select):focus-visible { outline: 2px solid var(--gg-accent); outline-offset: 2px; }
@@ -74,15 +74,15 @@ body { background: var(--gg-ground); color: var(--gg-ink); font-family: 'Plus Ja
 /* Shared warm cream and burnt orange visual language used by the admin console. */
 :root { --gg-admin-paper:#fffaf6; --gg-admin-sidebar:#fff0e3; --gg-admin-accent:#c65a20; --gg-admin-line:#f0dfd1; }
 .community-page.social-community { --fb-blue:var(--gg-accent); --fb-blue-hover:var(--gg-accent-ink); --fb-blue-soft:var(--lg-soft); --fb-bg:var(--gg-ground); --fb-card:var(--gg-glass); --fb-border:var(--gg-line); --fb-border-strong:var(--gg-accent); --fb-text:var(--gg-ink); --fb-text-2:var(--gg-muted); --fb-hover:var(--gg-hover); --fb-shadow:var(--lg-shadow); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
-.community-page.social-community .community-topbar { background:var(--gg-glass); border-bottom-color:var(--gg-line); box-shadow:none; }
-.community-page.social-community .community-post,.community-page.social-community .community-compose,.community-page.social-community .community-panel,.community-page.social-community .community-card,.community-page.social-community .social-side-card { border-radius:14px; border-color:#f0dfd1; box-shadow:0 2px 8px #63330a08; }
+.community-page.social-community .community-topbar { background:var(--gg-glass); border-bottom-color:var(--gg-line); box-shadow:0 4px 20px #00000008; }
+.community-page.social-community .community-post,.community-page.social-community .community-compose,.community-page.social-community .community-panel,.community-page.social-community .community-card,.community-page.social-community .social-side-card { border-radius:14px; border-color:var(--gg-line); box-shadow:var(--gg-shadow); }
 .community-page.social-community .social-top-nav button.selected::after { background:var(--gg-accent); }
 .community-page.social-community .social-top-nav button.selected,.community-page.social-community .social-left > button.active { color:var(--gg-accent-ink); background:var(--lg-soft); }
 .community-page.social-community .community-action,.community-page.social-community .community-compose-bottom button { background:var(--gg-accent); border-color:var(--gg-accent-ink); color:#fff; border-radius:9px; }
 .community-page.social-community .community-action:hover,.community-page.social-community .community-compose-bottom button:hover { filter:brightness(.92); }
 .messenger-v2 { --m2-accent:var(--gg-accent); --m2-accent-hover:var(--gg-accent-ink); --m2-bg:var(--gg-ground); --m2-panel:var(--gg-glass); --m2-line:var(--gg-line); }
 .messenger-glass { background:var(--gg-ground); color:var(--gg-ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
-.messenger-glass .chat-navbar,.messenger-glass .chat-sidebar,.messenger-glass .chat-header,.messenger-glass .chat-main,.messenger-glass .chat-empty,.messenger-glass .chat-messages { background:var(--gg-glass); }
+
 .messenger-glass .chat-navbar,.messenger-glass .chat-sidebar,.messenger-glass .chat-header { border-color:var(--gg-line); }
 .messenger-glass .chat-message-bubble { background:var(--gg-strong); color:var(--gg-ink); }
 .messenger-glass .is-mine .chat-message-bubble { background:var(--gg-accent); color:#fff; }
@@ -92,4 +92,34 @@ body { background: var(--gg-ground); color: var(--gg-ink); font-family: 'Plus Ja
   :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]) {
     font-size: 16px !important;
   }
+}
+
+/* Dense floating panels use a higher opacity than the larger page surfaces. */
+.community-page.social-community :is(.social-dropdown, .social-reaction-menu),
+.glass-emoji-panel, .messenger-dialog, .ai-chat-dialog {
+  background: var(--gg-float);
+  border-color: var(--gg-line);
+  box-shadow: var(--gg-shadow);
+  backdrop-filter: blur(22px) saturate(120%);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+}
+:root[data-glass-theme="dark"] :is(
+  .community-page .community-action,
+  .community-page .community-compose-bottom button,
+  .community-page .community-request button:first-of-type,
+  .messenger-glass .is-mine .chat-message-bubble
+) { color: #271b13; }
+@media (hover: hover) {
+  .community-page.social-community :is(.community-action, .community-quiet):hover {
+    box-shadow: 0 4px 12px #00000014, inset 0 1px 0 var(--gg-shine);
+  }
+}
+/* An opaque surface also works when transparency is unavailable or reduced. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --gg-glass: #fffcf8; --gg-float: #fffcf8; --gg-auth-card: #fffcf8; }
+  :root[data-glass-theme="dark"] { --gg-glass: #2f2822; --gg-float: #2f2822; --gg-auth-card: #231e1a; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --gg-glass: #fffcf8; --gg-float: #fffcf8; --gg-auth-card: #fffcf8; }
+  :root[data-glass-theme="dark"] { --gg-glass: #2f2822; --gg-float: #2f2822; --gg-auth-card: #231e1a; }
 }

@@ -54,13 +54,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     if (bearer == null || !bearer.startsWith("Bearer ") || !jwtUtils.validateJwtToken(bearer.substring(7)))
                         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "STOMP token không hợp lệ");
                     UserDetailsImpl user = (UserDetailsImpl) users.loadUserByUsername(jwtUtils.getUserNameFromJwtToken(bearer.substring(7)));
-                    if (!user.isEnabled()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+                    requireChatUser(user);
                     accessor.setUser(new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
                 } else if (accessor.getCommand() == StompCommand.SUBSCRIBE || accessor.getCommand() == StompCommand.SEND) {
                     if (!(accessor.getUser() instanceof UsernamePasswordAuthenticationToken auth) ||
-                            !(auth.getPrincipal() instanceof UserDetailsImpl user) || !user.isEnabled() ||
-                            !((UserDetailsImpl) users.loadUserByUsername(user.getUsername())).isEnabled())
+                            !(auth.getPrincipal() instanceof UserDetailsImpl user))
                         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+                    requireChatUser((UserDetailsImpl) users.loadUserByUsername(user.getUsername()));
                     String destination = accessor.getDestination();
                     if (destination == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
                     if (accessor.getCommand() == StompCommand.SUBSCRIBE) {
@@ -87,6 +87,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 return message;
             }
         });
+    }
+
+    private void requireChatUser(UserDetailsImpl user) {
+        if (!user.isEnabled()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        if (user.getAuthorities().stream().noneMatch(authority -> "ROLE_USER".equals(authority.getAuthority())))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản quản trị chỉ dùng để quản lý hệ thống");
     }
 
     private boolean isConversationMember(String id, Long userId) {

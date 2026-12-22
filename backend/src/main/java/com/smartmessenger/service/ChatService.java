@@ -94,6 +94,8 @@ public class ChatService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (conversation.getType() == ConversationType.DIRECT) {
             List<ConversationMember> participants = memberRepository.findByConversationId(conversationId);
+            if (participants.stream().anyMatch(member -> member.getUser().getRole() == Role.ROLE_ADMIN))
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản quản trị không tham gia trò chuyện");
             if (participants.size() != 2)
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Đoạn chat riêng không hợp lệ");
             Long otherId = participants.stream().map(member -> member.getUser().getId())
@@ -150,6 +152,7 @@ public class ChatService {
     public ConversationDto addMember(Long id, Long actor, Long memberId) {
         Conversation conv = requireOwner(id, actor);
         User user = userRepository.findById(memberId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        requireParticipant(user);
         if (user.getStatus() != UserStatus.ACTIVE) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         if (!memberRepository.existsByConversationIdAndUserId(id, memberId))
             memberRepository.save(ConversationMember.builder().conversation(conv).user(user).role(MemberRole.MEMBER).build());
@@ -171,6 +174,7 @@ public class ChatService {
         ConversationMember next = memberRepository.findByConversationIdAndUserId(id, memberId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Người nhận chưa thuộc nhóm"));
         if (actor.equals(memberId)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        requireParticipant(next.getUser());
         current.setRole(MemberRole.MEMBER);
         next.setRole(MemberRole.OWNER);
         memberRepository.save(current);
@@ -191,7 +195,7 @@ public class ChatService {
         if (currentUserId.equals(targetUserId)) {
             throw new IllegalArgumentException("Không thể tự tạo đoạn chat với chính mình");
         }
-        if (!userRepository.findById(targetUserId).map(u -> u.getStatus() == UserStatus.ACTIVE).orElse(false))
+        if (!userRepository.findById(targetUserId).map(u -> u.getRole() == Role.ROLE_USER && u.getStatus() == UserStatus.ACTIVE).orElse(false))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tài khoản đích không khả dụng");
         friendships.requireFriends(currentUserId, targetUserId);
 
@@ -227,10 +231,17 @@ public class ChatService {
                 });
     }
 
+    private void requireParticipant(User user) {
+        if (user.getRole() != Role.ROLE_USER)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản quản trị không thể tham gia nhóm");
+    }
+
     @Transactional
     public ConversationDto createGroup(Long ownerId, CreateGroupRequest request) {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + ownerId));
+
+        requireParticipant(owner);
 
         Conversation conversation = Conversation.builder()
                 .type(ConversationType.GROUP)
@@ -250,6 +261,7 @@ public class ChatService {
         for (Long memberId : request.getMemberIds().stream().distinct().toList()) {
             if (!memberId.equals(ownerId)) {
                 User user = userRepository.findById(memberId).orElse(null);
+                if (user != null) requireParticipant(user);
                 if (user != null && user.getStatus() == UserStatus.ACTIVE) {
                     members.add(ConversationMember.builder()
                             .conversation(conversation)

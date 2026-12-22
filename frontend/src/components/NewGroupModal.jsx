@@ -16,7 +16,7 @@ export default function NewGroupModal({ onClose }) {
   useEffect(() => {
     api.get('/users/search')
       .then((res) => {
-        setAvailableUsers(res.data.filter((u) => u.id !== user?.id));
+        setAvailableUsers(res.data.filter((u) => u.role === 'ROLE_USER' && u.id !== user?.id));
       })
       .catch((err) => console.error(err));
   }, [user]);

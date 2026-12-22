@@ -1,25 +1,17 @@
-/* Messenger surfaces use matching warm light and warm dark palettes. */
+/* Messenger consumes the same theme as community, authentication and calls. */
 body:has(.messenger-v2) {
-  --m-bg:rgba(255,250,246,.8); --m-bg-hover:#fff4e9; --m-bg-active:#fcebdc;
-  --m-bg-secondary:#fffdfa; --m-border:#f0dfd1; --m-text:#342317;
-  --m-text-secondary:#806b59; --m-text-placeholder:#a18b79;
-  --m-blue:#c65a20; --m-blue-dark:#a84718; --m-online:#378152; --m-amber:#a84718;
-  --m-glass:#fff; --m-dialog:#fffaf6; --m-field:#fffdfa; --m-highlight:#fff;
-  --m-shadow:0 16px 44px rgba(99,51,10,.1),inset 0 1px 0 var(--m-highlight);
-  --m-ground:radial-gradient(ellipse at 12% 24%,#f8e6d5,transparent 48%),radial-gradient(ellipse at 90% 80%,#f5e9de,transparent 48%),linear-gradient(135deg,#FFFAF6,#fff7f0 60%,#FFFAF6);
-  --m-wallpaper-tint:rgba(255,250,246,.15); --m-radius-bubble:20px; --m-radius-card:16px;
-  --m-font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --m-bg: var(--gg-glass); --m-bg-hover: var(--gg-hover); --m-bg-active: var(--lg-soft);
+  --m-bg-secondary: var(--gg-strong); --m-border: var(--gg-line); --m-text: var(--gg-ink);
+  --m-text-secondary: var(--gg-muted); --m-text-placeholder: var(--gg-muted);
+  --m-blue: var(--gg-accent); --m-blue-dark: var(--gg-accent-ink);
+  --m-online: #378152; --m-amber: var(--gg-amber);
+  --m-glass: var(--gg-glass); --m-dialog: var(--gg-float); --m-field: var(--gg-strong);
+  --m-highlight: var(--gg-shine); --m-shadow: var(--gg-shadow); --m-ground: var(--gg-scene);
+  --m-wallpaper-tint: rgba(255,250,246,.15); --m-radius-bubble: 20px; --m-radius-card: 16px;
+  --m-font: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-/* Warm dark mode for persisted user preference. */
 :root[data-glass-theme="dark"] body:has(.messenger-v2) {
-  --m-bg:rgba(33,23,15,.9); --m-bg-hover:#3a291c; --m-bg-active:rgba(239,136,80,.17);
-  --m-bg-secondary:#302217; --m-border:rgba(243,211,185,.17); --m-text:#fff3e6;
-  --m-text-secondary:#d2b8a0; --m-text-placeholder:#b79c83;
-  --m-blue:#ef8850; --m-blue-dark:#d56a36; --m-online:#68bd8c; --m-amber:#ffad7d;
-  --m-glass:#302217; --m-dialog:#241a12; --m-field:#3b2a1d; --m-highlight:rgba(255,243,230,.1);
-  --m-shadow:0 16px 44px rgba(0,0,0,.25),inset 0 1px 0 var(--m-highlight);
-  --m-ground:radial-gradient(ellipse at 12% 24%,rgba(191,83,29,.2),transparent 48%),radial-gradient(ellipse at 90% 80%,rgba(128,72,38,.18),transparent 48%),linear-gradient(135deg,#21170f,#2a1b12 60%,#21170f);
-  --m-wallpaper-tint:rgba(33,23,15,.24);
+  --m-online: #68bd8c; --m-wallpaper-tint: rgba(33,23,15,.24);
 }
 .messenger-glass.messenger-v2 {
   padding: 16px; gap: 12px; height: 100dvh;
@@ -818,17 +810,17 @@ body:has(.messenger-v2) .glass-emoji-grid { grid-template-columns: repeat(6, min
 .messenger-v2 .fixed.inset-0 button.bg-\[\#c65a20\] { background: #c65a20; color: #171321; }
 .messenger-v2 .fixed.inset-0 :is(.text-\[\#c65a20\],.text-blue-600) { color: var(--m-blue); }
 /* Dense information needs a stronger glass layer over live messages. */
-.messenger-v2 .chat-info { background: rgba(250,242,235,.94); backdrop-filter: blur(24px) saturate(125%); }
+.messenger-v2 .chat-info { background: var(--m-dialog); backdrop-filter: blur(24px) saturate(125%); }
 :root[data-glass-theme="dark"] .messenger-v2 .chat-info { background:var(--m-dialog); }
-.messenger-v2 .fixed.inset-0 > div { background: rgba(250,242,235,.92); }
+.messenger-v2 .fixed.inset-0 > div { background: var(--m-dialog); }
 :root[data-glass-theme="dark"] .messenger-v2 .fixed.inset-0 > div { background:var(--m-dialog); color:var(--m-text); border-color:var(--m-border); }
 
 /* The inbox and conversation are the two content regions. */
 .messenger-glass.messenger-v2 { padding: 0; gap: 0; height: var(--messenger-viewport-height, 100dvh); }
 .messenger-v2 .messenger-layout { gap: 0; }
 .messenger-v2 .chat-navbar { width: 72px; min-width: 72px; }
-.messenger-v2 .v2-inbox { width: 344px; background: var(--m-bg-secondary); }
-.messenger-v2 .chat-main { border-radius: 0; box-shadow: none; }
+.messenger-v2 .v2-inbox { width: 344px; background: var(--m-glass); }
+.messenger-v2 .chat-main { border-radius: 0; box-shadow: var(--m-shadow); }
 .messenger-v2 .v2-chat-header { min-height: 72px; flex-wrap: nowrap; }
 .messenger-v2 .v2-chat-person { min-width: 0; }
 .messenger-v2 .v2-chat-person h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -904,4 +896,16 @@ body:has(.messenger-v2) .glass-emoji-grid { grid-template-columns: repeat(6, min
   .messenger-v2 .chat-messages { min-height: 0; }
   .messenger-v2 .chat-center { min-width: 0; }
   .messenger-v2 .chat-messages { overscroll-behavior: contain; }
+}
+
+/* Floating controls catch the light while message content stays readable. */
+.messenger-v2 :is(.v2-chat-header, .chat-composer, .chat-info),
+body:has(.messenger-v2) :is(.glass-emoji-panel, .chat-sticker-panel) {
+  backdrop-filter: blur(20px) saturate(120%);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+}
+@media (min-width: 1100px) {
+  .messenger-glass.messenger-v2 { padding: 12px; gap: 10px; }
+  .messenger-v2 .messenger-layout { gap: 10px; }
+  .messenger-v2 :is(.chat-navbar, .v2-inbox, .chat-main) { border-radius: 20px; }
 }

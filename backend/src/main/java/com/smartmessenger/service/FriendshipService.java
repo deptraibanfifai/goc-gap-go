@@ -41,6 +41,7 @@ public class FriendshipService {
     @Transactional(readOnly = true)
     public List<FriendshipDto> list(Long actor) {
         return relationships.findByUserLow_IdOrUserHigh_Id(actor, actor).stream()
+                .filter(item -> item.getUserLow().getRole() == Role.ROLE_USER && item.getUserHigh().getRole() == Role.ROLE_USER)
                 .filter(item -> item.getStatus() != FriendshipStatus.BLOCKED || item.getInitiatedBy().getId().equals(actor))
                 .map(item -> FriendshipDto.from(item, actor)).toList();
     }
@@ -48,11 +49,11 @@ public class FriendshipService {
     @Transactional(readOnly = true)
     public FriendshipDto status(Long actor, Long other) {
         different(actor, other);
-        return between(actor, other).map(relation -> {
-            if (relation.getStatus() == FriendshipStatus.BLOCKED
-                    && !relation.getInitiatedBy().getId().equals(actor)) return null;
-            return FriendshipDto.from(relation, actor);
-        }).orElse(null);
+        return between(actor, other)
+                .filter(relation -> relation.getUserLow().getRole() == Role.ROLE_USER && relation.getUserHigh().getRole() == Role.ROLE_USER)
+                .filter(relation -> relation.getStatus() != FriendshipStatus.BLOCKED
+                        || relation.getInitiatedBy().getId().equals(actor))
+                .map(relation -> FriendshipDto.from(relation, actor)).orElse(null);
     }
 
     @Transactional

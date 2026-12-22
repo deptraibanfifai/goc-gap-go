@@ -19,7 +19,10 @@ export default function GroupSettings({ onClose }) {
   const search = async (value) => {
     setQuery(value);
     if (!value.trim()) return setResults([]);
-    try { setResults((await api.get('/users/search', { params: { keyword: value } })).data); }
+    try {
+      const { data } = await api.get('/users/search', { params: { keyword: value } });
+      setResults(data.filter(member => member.role === 'ROLE_USER'));
+    }
     catch { setResults([]); }
   };
   return <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
@@ -29,7 +32,7 @@ export default function GroupSettings({ onClose }) {
       {owner && <div className="flex gap-2"><input className="border p-2 rounded flex-1" value={title} maxLength={100} onChange={e => setTitle(e.target.value)} /><button onClick={() => run('title', title)}>Đổi tên</button></div>}
       <p className="text-sm">Thành viên</p>
       {conv.members?.map(member => <div key={member.id} className="flex justify-between text-sm border-b py-1"><span>{member.fullName} (@{member.username})</span>
-        {owner && member.id !== user.id && <span className="flex gap-2"><button onClick={() => run('owner', member.id)}>Trao quyền</button><button onClick={() => run('remove', member.id)}>Xóa</button></span>}</div>)}
+        {owner && member.id !== user.id && <span className="flex gap-2">{member.role === 'ROLE_USER' && <button onClick={() => run('owner', member.id)}>Trao quyền</button>}<button onClick={() => run('remove', member.id)}>Xóa</button></span>}</div>)}
       {owner && <><input placeholder="Tìm người dùng để thêm" className="border p-2 rounded w-full" value={query} onChange={e => search(e.target.value)} />
         {results.filter(member => !conv.members?.some(m => m.id === member.id)).map(member => <button className="block text-sm" key={member.id} onClick={() => run('add', member.id)}>+ {member.fullName} (@{member.username})</button>)}</>}
       <button onClick={onClose} className="bg-slate-100 p-2 rounded">Đóng</button>

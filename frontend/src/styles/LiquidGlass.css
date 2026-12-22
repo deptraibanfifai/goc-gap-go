@@ -167,7 +167,6 @@ button:disabled { cursor: not-allowed; }
 .glass-call-notice { position: fixed; z-index: 1700; left: 50%; bottom: 25px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100vw - 32px); padding: 16px 20px; border: 1px solid var(--lg-line); border-radius: 20px; background: var(--lg-card-strong); color: var(--lg-ink); box-shadow: var(--lg-shadow); backdrop-filter: blur(25px); font-size: 13px; }
 .glass-call-notice button { font-size: 24px; }
 /* Authentication, dialogs and admin share the same surface vocabulary. */
-.auth-scene::before { background: radial-gradient(circle at 20% 15%,#ffffff40,transparent 40%); }
 .auth-scene .auth-glass, .messenger-dialog, .ai-chat-dialog { background: var(--lg-card-strong); border: 1px solid var(--lg-line); color: var(--lg-ink); border-radius: 30px; backdrop-filter: blur(35px) saturate(150%); box-shadow: var(--lg-shadow); }
 .auth-scene .auth-glass { background: var(--lg-card); padding: 34px; }
 .auth-scene .text-slate-800, .auth-scene .text-slate-700, .messenger-dialog h2 { color: var(--lg-ink); }
