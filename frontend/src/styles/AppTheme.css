@@ -17,7 +17,7 @@
   --gg-shine: rgba(255, 255, 255, .95);
   --gg-shadow: 0 12px 36px rgba(81, 51, 28, .09), inset 0 1px 0 var(--gg-shine);
   --gg-scene: radial-gradient(ellipse at 8% 18%, #e4c6a9, transparent 48%), radial-gradient(ellipse at 92% 78%, #d9dfd5, transparent 46%), linear-gradient(135deg, #f5eee5, #eee4d7);
-  --gg-auth-tint: linear-gradient(100deg, rgba(39, 29, 19, .1), rgba(77, 48, 25, .24));
+  --gg-auth-tint: linear-gradient(135deg, rgba(244, 237, 229, .46), rgba(228, 198, 169, .38));
   --gg-auth-card: rgba(255, 249, 240, .87);
   --lg-bg: var(--gg-ground); --lg-ink: var(--gg-ink); --lg-muted: var(--gg-muted);
   --lg-card: var(--gg-glass); --lg-card-strong: var(--gg-float); --lg-line: var(--gg-line);
@@ -33,7 +33,7 @@
   --gg-line: rgba(240, 214, 188, .18); --gg-shine: rgba(255, 232, 210, .15);
   --gg-shadow: 0 14px 40px rgba(0, 0, 0, .24), inset 0 1px 0 var(--gg-shine);
   --gg-scene: radial-gradient(ellipse at 8% 18%, #4d3728, transparent 48%), radial-gradient(ellipse at 92% 78%, #313f38, transparent 46%), linear-gradient(135deg, #211e1b, #29221c);
-  --gg-auth-tint: linear-gradient(100deg, rgba(17, 18, 19, .22), rgba(25, 19, 15, .48));
+  --gg-auth-tint: linear-gradient(135deg, rgba(23, 19, 16, .58), rgba(38, 28, 21, .64));
   --gg-auth-card: rgba(35, 30, 26, .9);
   --lg-soft: rgba(242, 155, 101, .16);
   color-scheme: dark;

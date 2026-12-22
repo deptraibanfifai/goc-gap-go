@@ -1,12 +1,14 @@
 package com.smartmessenger.controller;
 
 import com.smartmessenger.dto.AiChatRequest;
+import com.smartmessenger.dto.AiMessageDto;
 import com.smartmessenger.dto.AiResponseDto;
 import com.smartmessenger.dto.AiSummaryRequest;
 import com.smartmessenger.service.AiService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.smartmessenger.security.UserDetailsImpl;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -35,6 +38,17 @@ public class AiController {
     public ResponseEntity<AiResponseDto> draft(@RequestBody Map<String, String> body,
                                                @AuthenticationPrincipal UserDetailsImpl principal) {
         return ResponseEntity.ok(aiService.draftCommunityPost(body.get("topic")));
+    }
+
+    @GetMapping("/history")
+    public ResponseEntity<List<AiMessageDto>> history(@AuthenticationPrincipal UserDetailsImpl principal) {
+        return ResponseEntity.ok(aiService.getHistory(principal.getId()));
+    }
+
+    @DeleteMapping("/history")
+    public ResponseEntity<Void> clearHistory(@AuthenticationPrincipal UserDetailsImpl principal) {
+        aiService.clearHistory(principal.getId());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/chat")

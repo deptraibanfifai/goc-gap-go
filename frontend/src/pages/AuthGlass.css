@@ -13,16 +13,27 @@
   background-color: var(--gg-ground);
   font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 }
-/* Keep the artwork clear outside the form, including while the page scrolls. */
+/* Soften the background artwork so the centered glass card stays the focal point. */
 .auth-scene::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image: url('/images/nen-dang-nhap.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.auth-scene::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: var(--gg-auth-tint), url('/images/nen-dang-nhap.jpg');
-  background-size: cover;
-  background-position: center;
+  background: var(--gg-auth-tint);
+  backdrop-filter: blur(10px) saturate(92%);
+  -webkit-backdrop-filter: blur(10px) saturate(92%);
 }
 .auth-scene .auth-glass.auth-card {
   width: min(100%, 460px);
@@ -101,9 +112,6 @@
 .auth-demo-grid button { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease; }
 .auth-demo-grid button:hover { box-shadow: 0 3px 10px #0000000a; }
 :root[data-glass-theme="dark"] .auth-scene button[type="submit"] { color: #271b13; }
-@media (min-width: 1024px) {
-  .auth-scene { justify-items: end; padding-inline: 6vw; }
-}
 @media (max-width: 480px) {
   .auth-scene::before { background-position: 44% center; }
   .auth-scene .auth-glass.auth-card { padding: 24px 20px; }

@@ -13,6 +13,7 @@ import GroupSettings from './GroupSettings';
 import ContactProfileModal from './ContactProfileModal';
 import { createTypingNotifier } from '../utils/typingNotifier';
 import api from '../services/api';
+import { backendResourceUrl } from '../services/backendConfig';
 import ThemePicker from './ThemePicker';
 import { getChatTheme } from '../utils/chatTheme';
 import { Send, Bot, Palette, Users, Info, Paperclip, Search, X, ChevronDown, ChevronRight, Image as ImageIcon, FileText, Pencil } from 'lucide-react';
@@ -20,7 +21,7 @@ import { Send, Bot, Palette, Users, Info, Paperclip, Search, X, ChevronDown, Che
 export default function ChatWindow({ onBack }) {
   const { user } = useAuth();
   const { startCall, calling } = useCall();
-  const { activeConversation, messages, loadingMessages, sendMessage, sendTyping, typingUsers, reactMessage, onlineUserIds, uploadFile, editMessage, deleteMessage, updateNickname } = useChat();
+  const { activeConversation, messages, loadingMessages, sendMessage, sendTyping, typingUsers, reactMessage, onlineUserIds, uploadFile, editMessage, deleteMessage, updateNickname, syncWallpaper } = useChat();
   const [inputText, setInputText] = useState('');
   const [preflight, setPreflight] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
@@ -255,6 +256,7 @@ export default function ChatWindow({ onBack }) {
       form.append('file', file);
       const { data } = await api.post(`/conversations/${activeConversation.id}/wallpaper`, form, { headers: { 'Content-Type': undefined } });
       setWallpaperUrl(data.wallpaperUrl);
+      syncWallpaper?.(activeConversation.id, data.wallpaperUrl);
       setError('');
     } catch (failure) { setError(failure.response?.data?.message || 'Không lưu được ảnh nền cuộc trò chuyện.'); }
   };
@@ -263,6 +265,7 @@ export default function ChatWindow({ onBack }) {
     try {
       await api.delete(`/conversations/${activeConversation.id}/wallpaper`);
       setWallpaperUrl(null);
+      syncWallpaper?.(activeConversation.id, null);
       setError('');
     } catch (failure) { setError(failure.response?.data?.message || 'Không xóa được ảnh nền cuộc trò chuyện.'); }
   };
@@ -302,7 +305,7 @@ export default function ChatWindow({ onBack }) {
       <div ref={messagesScrollRef} className="chat-messages flex-1 overflow-y-auto p-4 space-y-3"
         onScroll={event => { if (!loadingMessages) { const el = event.currentTarget; stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; } }}
         onLoadCapture={() => { const el = messagesScrollRef.current; if (el && stickToBottomRef.current) el.scrollTop = el.scrollHeight; }}
-        style={wallpaperUrl ? { backgroundImage: `linear-gradient(var(--m-wallpaper-tint), var(--m-wallpaper-tint)), url("${wallpaperUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+        style={wallpaperUrl ? { backgroundImage: `linear-gradient(var(--m-wallpaper-tint, rgba(255, 250, 246, .16)), var(--m-wallpaper-tint, rgba(255, 250, 246, .16))), url("${backendResourceUrl(wallpaperUrl)}")`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : undefined}>
         {searchResults && <p className="chat-results-count" role="status">{searchResults.length} tin nhắn phù hợp</p>}
         {loadingMessages ? (
           <div className="flex items-center justify-center h-full">

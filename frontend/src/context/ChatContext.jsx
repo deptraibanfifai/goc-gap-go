@@ -309,6 +309,12 @@ export const ChatProvider = ({ children }) => {
     setConversations(prev => prev.map(conv => conv.id === id ? data : conv));
   };
 
+  const syncWallpaper = (conversationId, wallpaperUrl) => {
+    const nextUrl = wallpaperUrl || null;
+    setActiveConversation((prev) => (prev?.id === conversationId ? { ...prev, wallpaperUrl: nextUrl } : prev));
+    setConversations((prev) => prev.map((c) => (c.id === conversationId ? { ...c, wallpaperUrl: nextUrl } : c)));
+  };
+
   // Đổi màu theme
   const updateTheme = async (newColor) => {
     if (!activeConversation) return;
@@ -375,6 +381,7 @@ export const ChatProvider = ({ children }) => {
         updateNickname,
         manageGroup,
         updateTheme,
+        syncWallpaper,
         startDirectChat,
         createGroup,
         onlineUserIds,

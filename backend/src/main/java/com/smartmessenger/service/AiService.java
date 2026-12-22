@@ -3,17 +3,20 @@ package com.smartmessenger.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartmessenger.dto.*;
+import com.smartmessenger.model.AiMessage;
 import com.smartmessenger.model.Message;
 import com.smartmessenger.model.MessageType;
+import com.smartmessenger.repository.AiMessageRepository;
 import com.smartmessenger.repository.MessageRepository;
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.*;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -22,15 +25,26 @@ import java.net.*;
 import java.util.*;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class AiService {
     private static final String SYSTEM = "Bạn là AI trong Smart Messenger. Trả lời bằng tiếng Việt, rõ ràng và hữu ích. "
             + "Chỉ hỗ trợ hỏi đáp, giải thích, gợi ý và viết nội dung; không giả vờ đã thực hiện hành động ngoài hệ thống.";
     private final MessageRepository messageRepository;
     private final ChatService chatService;
+    private final AiMessageRepository aiMessageRepository;
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper mapper = new ObjectMapper();
+
+    @Autowired
+    public AiService(MessageRepository messageRepository, ChatService chatService, AiMessageRepository aiMessageRepository) {
+        this.messageRepository = messageRepository;
+        this.chatService = chatService;
+        this.aiMessageRepository = aiMessageRepository;
+    }
+
+    public AiService(MessageRepository messageRepository, ChatService chatService) {
+        this(messageRepository, chatService, null);
+    }
 
     @Value("${app.ai.provider:ollama}")
     private String provider = "ollama";
@@ -58,14 +72,56 @@ public class AiService {
     public AiResponseDto chatWithAi(AiChatRequest request, Long userId) {
         if (request.getPrompt() == null || request.getPrompt().isBlank() || request.getPrompt().length() > 4000)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Câu hỏi phải có 1–4000 ký tự");
+        String trimmedPrompt = request.getPrompt().trim();
         List<Map<String, String>> messages = new ArrayList<>();
         messages.add(turn("system", SYSTEM));
         if (request.getConversationId() != null) {
             chatService.requireMember(request.getConversationId(), userId);
             messages.addAll(recentTurns(request.getConversationId(), null));
+        } else if (aiMessageRepository != null && userId != null) {
+            messages.addAll(recentAiTurns(userId));
         }
-        messages.add(turn("user", request.getPrompt().trim()));
-        return answer(messages);
+        messages.add(turn("user", trimmedPrompt));
+        AiResponseDto result = answer(messages);
+        if (request.getConversationId() == null && aiMessageRepository != null && userId != null) {
+            aiMessageRepository.save(AiMessage.builder().userId(userId).role("user").content(trimmedPrompt).model(result.getModel()).build());
+            aiMessageRepository.save(AiMessage.builder().userId(userId).role("assistant").content(result.getResponse()).model(result.getModel()).build());
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AiMessageDto> getHistory(Long userId) {
+        if (aiMessageRepository == null || userId == null) return List.of();
+        return aiMessageRepository.findByUserIdOrderByCreatedAtAscIdAsc(userId).stream()
+                .map(AiMessageDto::from)
+                .toList();
+    }
+
+    @Transactional
+    public void clearHistory(Long userId) {
+        if (aiMessageRepository != null && userId != null) {
+            aiMessageRepository.deleteByUserId(userId);
+        }
+    }
+
+    private List<Map<String, String>> recentAiTurns(Long userId) {
+        List<AiMessage> recent = aiMessageRepository.findTop16ByUserIdOrderByCreatedAtDescIdDesc(userId);
+        List<Map<String, String>> turns = new ArrayList<>();
+        int remaining = 6000;
+        for (AiMessage item : recent) {
+            if (item.getContent() == null || item.getContent().isBlank()) continue;
+            String role = "assistant".equals(item.getRole()) ? "assistant" : "user";
+            String content = item.getContent();
+            if (content.length() > remaining) {
+                if (turns.isEmpty()) content = content.substring(0, remaining);
+                else break;
+            }
+            turns.add(turn(role, content));
+            remaining -= content.length();
+        }
+        Collections.reverse(turns);
+        return turns;
     }
 
     public AiResponseDto draftCommunityPost(String topic) {

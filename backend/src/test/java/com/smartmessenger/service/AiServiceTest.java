@@ -2,8 +2,10 @@ package com.smartmessenger.service;
 
 import com.smartmessenger.dto.AiChatRequest;
 import com.smartmessenger.dto.AiSummaryRequest;
+import com.smartmessenger.model.AiMessage;
 import com.smartmessenger.model.Message;
 import com.smartmessenger.model.MessageType;
+import com.smartmessenger.repository.AiMessageRepository;
 import com.smartmessenger.repository.MessageRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -199,5 +201,35 @@ class AiServiceTest {
         assertEquals("Tóm tắt", summaryService.summarizeConversation(request, 1L).getResponse());
         verify(chats).requireMember(7L, 1L);
         summaryServer.verify();
+    }
+
+    @Test
+    void chatPersistsAndReusesHistoryFromDatabase() {
+        AiMessageRepository historyRepo = mock(AiMessageRepository.class);
+        AiService historyService = new AiService(null, null, historyRepo);
+        ReflectionTestUtils.setField(historyService, "provider", "ollama");
+        ReflectionTestUtils.setField(historyService, "apiUrl", URL);
+        ReflectionTestUtils.setField(historyService, "model", "qwen3:1.7b");
+        MockRestServiceServer historyServer = MockRestServiceServer.createServer(
+                (RestTemplate) ReflectionTestUtils.getField(historyService, "restTemplate"));
+
+        when(historyRepo.findTop16ByUserIdOrderByCreatedAtDescIdDesc(9L)).thenReturn(List.of(
+                AiMessage.builder().id(2L).userId(9L).role("assistant").content("Tôi nhớ tên bạn là Minh.").build(),
+                AiMessage.builder().id(1L).userId(9L).role("user").content("Tôi tên Minh").build()));
+        historyServer.expect(requestTo(URL))
+                .andExpect(content().string(containsString("Tôi tên Minh")))
+                .andExpect(content().string(containsString("Tôi nhớ tên bạn là Minh.")))
+                .andExpect(content().string(containsString("Tôi tên gì?")))
+                .andRespond(withSuccess("{\"choices\":[{\"message\":{\"content\":\"Bạn tên Minh.\"}}]}",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+
+        AiChatRequest req = new AiChatRequest();
+        req.setPrompt("Tôi tên gì?");
+        assertEquals("Bạn tên Minh.", historyService.chatWithAi(req, 9L).getResponse());
+
+        verify(historyRepo, times(2)).save(any(AiMessage.class));
+        historyService.clearHistory(9L);
+        verify(historyRepo).deleteByUserId(9L);
+        historyServer.verify();
     }
 }
