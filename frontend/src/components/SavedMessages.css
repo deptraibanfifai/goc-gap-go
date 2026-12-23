@@ -1,0 +1,27 @@
+.chat-message-meta .chat-save-message {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-inline-start: 4px;
+  color: var(--m-text-secondary, var(--gg-muted));
+  border-radius: 10px;
+}
+.chat-save-message[aria-pressed="true"] { color: var(--gg-accent); }
+.chat-save-message:hover { background: var(--gg-hover); }
+.saved-messages { padding: 0; color: var(--gg-ink); }
+.saved-error { color: var(--gg-amber); }
+.saved-error button { padding: 10px; text-decoration: underline; }
+.saved-empty { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 32px 0; }
+.saved-empty svg { color: var(--gg-accent); }
+.saved-list { list-style: none; display: grid; gap: 14px; margin: 16px 0; padding: 0; }
+.saved-list li { border: 1px solid var(--gg-line); border-radius: 16px; padding: 16px; background: var(--gg-strong); }
+.saved-list strong { font-size: 14px; }
+.saved-content { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0; max-height: 180px; overflow: auto; font-size: 16px; line-height: 1.6; }
+.saved-list small { color: var(--gg-muted); }
+.saved-actions, .saved-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.saved-actions button, .saved-pagination button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--gg-line); color: var(--gg-accent-ink); }
+.saved-pagination { font-size: 13px; }
+.saved-pagination button:disabled, .saved-actions button:disabled { opacity: .45; }

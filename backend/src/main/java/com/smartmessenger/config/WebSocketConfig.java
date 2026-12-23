@@ -43,12 +43,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                         MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
                 if (accessor == null) {
                     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "STOMP headers không hợp lệ");
-                }                System.out.printf(
-                        "STOMP command=%s, destination=%s, hasUser=%s%n",
-                        accessor.getCommand(),
-                        accessor.getDestination(),
-                        accessor.getUser() != null
-                );
+                }
                 if (accessor.getCommand() == StompCommand.CONNECT) {
                     String bearer = accessor.getFirstNativeHeader("Authorization");
                     if (bearer == null || !bearer.startsWith("Bearer ") || !jwtUtils.validateJwtToken(bearer.substring(7)))
@@ -74,6 +69,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                                 throw new ResponseStatusException(HttpStatus.FORBIDDEN);
                         } else if (!destination.equals("/topic/presence") &&
                                 !destination.equals("/topic/profiles") &&
+                                !destination.equals("/user/queue/notifications") &&
                                 !destination.equals("/user/queue/chat-events") &&
                                 !destination.equals("/user/queue/calls") &&
                                 !destination.equals("/user/queue/read") &&

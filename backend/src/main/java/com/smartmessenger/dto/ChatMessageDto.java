@@ -27,6 +27,7 @@ public class ChatMessageDto {
     private LocalDateTime editedAt;
     private LocalDateTime readAt;
     private boolean deleted;
+    private boolean forwarded;
     private Long replyToId;
     private String replyPreview;
     private String replySenderName;
@@ -46,11 +47,13 @@ public class ChatMessageDto {
                 .editedAt(message.getEditedAt())
                 .readAt(message.getReadAt())
                 .deleted(message.isDeleted())
+                .forwarded(message.isForwarded())
                 .replyToId(message.getReplyTo() != null ? message.getReplyTo().getId() : null)
                 .replyPreview(message.getReplyTo() == null ? null : message.getReplyTo().isDeleted()
                         ? "Tin nhắn đã bị xóa" : message.getReplyTo().getMessageType() == MessageType.IMAGE
                         ? "Ảnh" : message.getReplyTo().getMessageType() == MessageType.FILE
-                        ? "Tệp" : message.getReplyTo().getContent())
+                        ? "Tệp" : message.getReplyTo().getMessageType() == MessageType.AUDIO
+                        ? "Tin nhắn thoại" : message.getReplyTo().getContent())
                 .replySenderName(message.getReplyTo() != null
                         ? message.getReplyTo().getSender() != null
                         ? message.getReplyTo().getSender().getFullName()

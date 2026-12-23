@@ -14,10 +14,76 @@ export const ChatProvider = ({ children }) => {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [typingUsers, setTypingUsers] = useState({});
   const [notes, setNotes] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [mutedConversationIds, setMutedConversationIds] = useState(new Set());
+  const mutedRef = React.useRef(new Set());
+  const refreshNotifications = useCallback(async () => {
+    const { data } = await api.get('/notifications');
+    setNotifications(data);
+  }, [user?.id]);
+  const refreshMutedConversations = useCallback(async () => {
+    const { data } = await api.get('/conversation-preferences/muted');
+    mutedRef.current = new Set(data);
+    setMutedConversationIds(new Set(data));
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user) return;
+    const load = () => {
+      refreshNotifications().catch(() => {});
+      refreshMutedConversations().catch(() => {});
+    };
+    load();
+    const interval = setInterval(load, 30000);
+    const off = wsService.onConnectionChange(connected => { if (connected) load(); });
+    const subscription = wsService.subscribe('/user/queue/notifications', notification => {
+      setNotifications(previous => [notification, ...previous.filter(item => item.id !== notification.id)].slice(0, 50));
+      if (!mutedRef.current.has(notification.conversationId) && document.visibilityState !== 'visible'
+          && 'Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(notification.title, { body: notification.body }); } catch { /* The inbox remains available. */ }
+      }
+    });
+    return () => { clearInterval(interval); off(); subscription.unsubscribe(); };
+  }, [user?.id, refreshNotifications, refreshMutedConversations]);
+  const [savedMessageIds, setSavedMessageIds] = useState(new Set());
+  const [savedMessagesReady, setSavedMessagesReady] = useState(false);
+  const [savedMessagesError, setSavedMessagesError] = useState('');
   const activeIdRef = React.useRef(null);
   const conversationsRef = React.useRef([]);
   activeIdRef.current = activeConversation?.id;
   conversationsRef.current = conversations;
+
+  useEffect(() => {
+    let active = true;
+    setSavedMessageIds(new Set());
+    setSavedMessagesReady(false);
+    setSavedMessagesError('');
+    const id = activeConversation?.id;
+    if (Number.isSafeInteger(id)) {
+      api.get('/messages/saved/ids', { params: { conversationId: id } }).then(({ data }) => {
+        if (active) {
+          setSavedMessageIds(new Set(data));
+          setSavedMessagesReady(true);
+        }
+      }).catch(() => {
+        if (active) setSavedMessagesError('Chưa tải được trạng thái lưu tin nhắn. Hãy mở lại cuộc trò chuyện để thử lại.');
+      });
+    }
+    return () => { active = false; };
+  }, [activeConversation?.id, user?.id]);
+
+  const setMessageSaved = async (messageId, saved) => {
+    const conversationId = activeIdRef.current;
+    if (saved) await api.put(`/messages/saved/${messageId}`);
+    else await api.delete(`/messages/saved/${messageId}`);
+    if (activeIdRef.current !== conversationId) return;
+    setSavedMessageIds(previous => {
+      const next = new Set(previous);
+      if (saved) next.add(messageId);
+      else next.delete(messageId);
+      return next;
+    });
+  };
 
   // Tải danh sách conversations của user
   const fetchConversations = useCallback(async () => {
@@ -95,12 +161,12 @@ export const ChatProvider = ({ children }) => {
         ? { ...conv, lastMessage: message, unreadCount: visibleChat ? 0 : (conv.unreadCount || 0) + 1 }
         : conv));
       if (!conversationsRef.current.some((conv) => conv.id === conversationId)) fetchConversations();
-      if (!visibleChat && 'Notification' in window && Notification.permission === 'granted') {
+      if (!visibleChat && !mutedRef.current.has(conversationId) && 'Notification' in window && Notification.permission === 'granted') {
         const conv = conversationsRef.current.find((c) => c.id === conversationId);
         const other = conv?.members?.find((m) => m.id !== user.id);
         try {
           new Notification(conv?.type === 'GROUP' ? conv.title : other?.fullName || message.senderName || 'Tin nhắn mới', {
-            body: ['TEXT', 'AI'].includes(message.messageType) ? message.content.slice(0, 120) : 'Có ảnh hoặc tệp mới',
+            body: ['TEXT', 'AI'].includes(message.messageType) ? message.content.slice(0, 120) : message.messageType === 'AUDIO' ? 'Có tin nhắn thoại mới' : 'Có ảnh hoặc tệp mới',
           });
         } catch (error) { console.debug('Trình duyệt không hiển thị được thông báo', error); }
       }
@@ -241,6 +307,28 @@ export const ChatProvider = ({ children }) => {
     };
   }, [activeConversation?.id, user?.id, markActiveRead]);
 
+  const ensureConversation = async conversation => {
+    if (!conversation) throw new Error('Chưa chọn cuộc trò chuyện');
+    if (!conversation.isFriendStub) return conversation;
+    const partner = conversation.members?.find(member => member.id !== user.id);
+    const { data } = await api.post(`/conversations/direct/${partner.id}`);
+    setConversations(previous => [data, ...previous.filter(item => item.id !== conversation.id && item.id !== data.id)]);
+    if (activeIdRef.current === conversation.id) setActiveConversation(data);
+    return data;
+  };
+
+  const forwardMessage = async (id, target) => {
+    const destination = await ensureConversation(target);
+    return api.post(`/messages/${id}/forward`, { conversationId: destination.id });
+  };
+
+  const uploadVoice = async file => {
+    const conversation = await ensureConversation(activeConversation);
+    const form = new FormData();
+    form.append('file', file);
+    return api.post(`/files/${conversation.id}/voice`, form, { headers: { 'Content-Type': undefined } });
+  };
+
   // Gửi tin nhắn
   const sendMessage = async (content, type = 'TEXT', replyToId = null) => {
     if (!activeConversation || !user || !content.trim()) return false;
@@ -250,19 +338,14 @@ export const ChatProvider = ({ children }) => {
     // Nếu đây là friend stub chưa được lưu trong bảng conversation
     if (activeConversation.isFriendStub) {
       try {
-        const partner = activeConversation.members?.find(m => m.id !== user.id);
-        const res = await api.post(`/conversations/direct/${partner.id}`);
-        const realConv = res.data;
-        convId = realConv.id;
-        setConversations(prev => [realConv, ...prev.filter(c => c.id !== activeConversation.id)]);
-        setActiveConversation(realConv);
+        convId = (await ensureConversation(activeConversation)).id;
       } catch (err) {
         console.error('Không khởi tạo được cuộc trò chuyện:', err);
         return false;
       }
     }
 
-    return wsService.sendMessage(convId, user.id, content.trim(), type, replyToId);
+    return wsService.sendMessage(convId, content.trim(), type, replyToId);
   };
 
   const sendTyping = useCallback((typing, conversationId = activeIdRef.current) =>
@@ -279,9 +362,51 @@ export const ChatProvider = ({ children }) => {
 
   const uploadFile = async (file) => {
     if (!activeConversation) return;
+    const conversation = await ensureConversation(activeConversation);
     const form = new FormData();
     form.append('file', file);
-    return api.post(`/files/${activeConversation.id}`, form, { headers: { 'Content-Type': undefined } });
+    return api.post(`/files/${conversation.id}`, form, { headers: { 'Content-Type': undefined } });
+  };
+
+  const postAlbum = async (files, caption) => {
+    if (!activeConversation || !user || !files.length) return;
+    let convId = activeConversation.id;
+    if (activeConversation.isFriendStub) {
+      convId = (await ensureConversation(activeConversation)).id;
+    }
+    const localId = `local-${crypto.randomUUID()}`;
+    const images = files.map(file => URL.createObjectURL(file));
+    const preview = {
+      id: localId,
+      pending: true,
+      conversationId: convId,
+      senderId: user.id,
+      senderName: user.fullName,
+      senderAvatar: user.avatarUrl,
+      messageType: 'IMAGE',
+      content: '',
+      albumPreview: { caption: caption.trim(), images },
+      createdAt: new Date().toISOString(),
+    };
+    const stillHere = () => String(activeIdRef.current) === String(convId);
+    if (stillHere()) setMessages(prev => [...prev, preview]);
+    setConversations(prev => prev.map(c => c.id === convId ? { ...c, lastMessage: preview } : c));
+    const form = new FormData();
+    files.forEach(file => form.append('files', file));
+    form.append('caption', caption.trim());
+    try {
+      const { data } = await api.post(`/files/${convId}/album`, form, { headers: { 'Content-Type': undefined } });
+      if (stillHere()) setMessages(prev => {
+        const rest = prev.filter(m => m.id !== localId);
+        return rest.some(m => m.id === data.id) ? rest : [...rest, data];
+      });
+      return data;
+    } catch (error) {
+      if (stillHere()) setMessages(prev => prev.filter(m => m.id !== localId));
+      throw error;
+    } finally {
+      requestAnimationFrame(() => images.forEach(url => URL.revokeObjectURL(url)));
+    }
   };
 
   const editMessage = (id, content) => api.put(`/messages/${id}`, { content });
@@ -364,6 +489,16 @@ export const ChatProvider = ({ children }) => {
   return (
     <ChatContext.Provider
       value={{
+        notifications,
+        refreshNotifications,
+        mutedConversationIds,
+        refreshMutedConversations,
+        forwardMessage,
+        uploadVoice,
+        savedMessageIds,
+        savedMessagesReady,
+        savedMessagesError,
+        setMessageSaved,
         conversations,
         activeConversation,
         setActiveConversation,
@@ -376,6 +511,7 @@ export const ChatProvider = ({ children }) => {
         saveNote,
         reactMessage,
         uploadFile,
+        postAlbum,
         editMessage,
         deleteMessage,
         updateNickname,

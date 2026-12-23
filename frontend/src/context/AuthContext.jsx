@@ -24,11 +24,11 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     if (user && token && user.role !== 'ROLE_ADMIN') {
-      wsService.connect(user);
+      wsService.connect();
     }
     return () => {
       if (user && user.role !== 'ROLE_ADMIN') {
-        wsService.disconnect(user);
+        wsService.disconnect();
       }
     };
   }, [user?.id, user?.role, token]);
@@ -99,7 +99,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     if (user) {
-      wsService.disconnect(user);
+      wsService.disconnect();
     }
     setUser(null);
     setToken(null);

@@ -1,0 +1,98 @@
+GÓC GẶP GỠ — LỆNH CHẠY TRÊN MÁY LINUX
+
+0. VÀO THƯ MỤC DỰ ÁN
+   cd /home/nguyenminhhieu/goc-gap-go
+
+   Chạy các lệnh docker compose bên dưới từ thư mục này.
+
+1. BẬT OLLAMA AI LOCAL
+   sudo systemctl start ollama
+   systemctl status ollama --no-pager
+   ollama list
+
+   Model mặc định của dự án là qwen3:1.7b. Nếu chưa thấy trong danh sách:
+   ollama pull qwen3:1.7b
+
+   Kiểm tra Ollama có phản hồi trên máy:
+   curl -fsS http://127.0.0.1:11434/api/tags
+
+   Có thể thử nói chuyện với model bằng ollama run qwen3:1.7b.
+   Nhập /bye để thoát phiên chat. Dịch vụ Ollama vẫn chạy nền.
+
+2. KHỞI ĐỘNG TOÀN BỘ DỰ ÁN
+   docker compose up -d --wait
+   docker compose ps
+
+   Mở http://localhost:8086 sau khi backend báo healthy.
+   Lệnh này bật MySQL, backend Java, frontend React và proxy tới Ollama.
+   Bật Ollama theo mục 1 nếu muốn dùng AI.
+
+   Sau khi sửa mã nguồn hoặc cập nhật từ Git, build lại rồi chạy:
+   docker compose up -d --build --wait
+
+3. CHỈ CHẠY DATABASE MYSQL
+   docker compose up -d --wait db
+   docker compose ps db
+
+   Vào MySQL bằng tài khoản ứng dụng trong container:
+   docker compose exec db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+
+   Gõ SHOW TABLES; để xem bảng, gõ exit để thoát MySQL.
+   Dừng riêng database khi đã dùng xong: docker compose stop db
+
+   Database goc_gap_go_db nằm trong volume goc-gap-go-mysql-data.
+   Container cũ goc-gap-go-mysql dùng chung volume, tránh chạy cùng dịch vụ db.
+   Init SQL chỉ chạy khi MySQL khởi tạo trên volume trống.
+
+4. MỞ BACKEND CHO FRONTEND TRÊN VERCEL
+   Khởi động dự án theo mục 2, rồi chạy ở terminal riêng:
+   cloudflared tunnel --no-autoupdate --url http://localhost:8086
+
+   Giữ terminal này mở. Nếu Quick Tunnel cấp URL HTTPS mới, cập nhật
+   VITE_API_BASE_URL trong Environment Variables của Vercel, chọn Production,
+   rồi redeploy frontend. Giá trị là URL HTTPS gốc, bỏ đuôi /api.
+   Kiểm tra APP_CORS_ALLOWED_ORIGINS trong .env gốc có chứa
+   https://goc-gap-go.vercel.app và giữ các origin local đang dùng.
+
+5. TẮT HOÀN TOÀN CÁC TIẾN TRÌNH CỦA DỰ ÁN TRÊN MÁY
+   a) Nhấn Ctrl+C ở terminal chạy Cloudflare Tunnel, nếu đã bật.
+      Nếu tunnel chạy nền, xem PID bằng:
+      pgrep -af 'cloudflared tunnel.*localhost:8086'
+      Sau khi xác nhận đúng tunnel của dự án, dùng kill -TERM PID
+      và thay PID bằng số tiến trình thực tế.
+   b) Dừng frontend, backend, proxy Ollama và MySQL:
+      docker compose stop
+   c) Nếu muốn tắt luôn dịch vụ Ollama trên máy:
+      sudo systemctl stop ollama
+      Lệnh này cũng ngắt AI của các ứng dụng khác đang dùng Ollama.
+   d) Nếu đã chạy Vite hoặc Maven ngoài Docker, nhấn Ctrl+C tại các terminal đó.
+
+   Kiểm tra đã dừng:
+   docker compose ps -a
+   ss -ltn '( sport = :8086 or sport = :11435 )'
+   systemctl is-active ollama
+
+   Bốn container phải hiện Exited. Hai cổng dự án không còn lắng nghe.
+   Ollama hiện inactive nếu đã tắt ở bước c.
+   docker compose stop giữ container và dữ liệu để bật lại. Trang Vercel có
+   thể vẫn mở, nhưng các tính năng cần backend sẽ chờ dự án chạy trở lại.
+
+6. LỆNH HAY DÙNG
+   docker compose ps -a                 # Xem cả container đã dừng
+   docker compose logs --tail 80 db      # Xem log MySQL
+   docker compose logs -f backend       # Theo dõi log Java, Ctrl+C để thoát log
+   docker compose logs --tail 80 web     # Xem log Nginx/frontend
+   journalctl -u ollama -n 50 --no-pager # Xem log Ollama
+   ollama ps                            # Xem model đang được nạp
+   docker compose restart web           # Khởi động lại frontend/Nginx
+   curl -fsS http://localhost:8086/api/auth/google/config # Kiểm tra API qua web
+   npm --prefix frontend ci              # Cài dependencies frontend trên máy
+   npm --prefix frontend run build       # Build kiểm tra frontend tại máy
+
+   Sau khi sửa biến môi trường của backend trong .env gốc:
+   docker compose up -d --force-recreate --wait backend
+   docker compose restart web
+
+   Cấu hình riêng nằm trong backend/application-local.properties,
+   backend/.env.mysql và .env ở gốc dự án. Giữ kín mật khẩu và khóa.
+   Các biến VITE_ xuất hiện trong mã frontend người dùng tải về.

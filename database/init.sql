@@ -141,7 +141,7 @@ CREATE TABLE IF NOT EXISTS messages (
     sender_id BIGINT,
     -- NULL nếu là AI hoặc Thông báo hệ thống
     content TEXT NOT NULL,
-    message_type ENUM('TEXT', 'SYSTEM', 'AI', 'IMAGE', 'FILE') DEFAULT 'TEXT',
+    message_type ENUM('TEXT', 'SYSTEM', 'AI', 'IMAGE', 'FILE', 'AUDIO') DEFAULT 'TEXT',
     reply_to_id BIGINT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,

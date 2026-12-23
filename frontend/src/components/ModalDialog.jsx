@@ -10,7 +10,7 @@ export default function ModalDialog({ title, onClose, children }) {
   useEffect(() => {
     const previous = document.activeElement;
     const dialog = dialogRef.current;
-    const focusable = () => [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex="0"]')]
+    const focusable = () => [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]')]
       .filter(element => !element.hidden && element.type !== 'file');
     (focusable()[0] || dialog).focus();
     const onKey = (event) => {

@@ -10,7 +10,7 @@ class WebSocketService {
     this.connectionListeners = new Set();
   }
 
-  connect(user, onConnectCallback, onErrorCallback) {
+  connect(onConnectCallback, onErrorCallback) {
     if (this.client?.active) {
       return;
     }
@@ -22,14 +22,10 @@ class WebSocketService {
       return;
     }
 
-    let currentClient;
-    currentClient = new Client({
+    const currentClient = new Client({
       brokerURL,
       connectHeaders: {
         Authorization: `Bearer ${token}`,
-      },
-      debug: (str) => {
-        // console.log('[STOMP DEBUG]', str);
       },
       reconnectDelay: 5000,
       heartbeatIncoming: 4000,
@@ -39,7 +35,6 @@ class WebSocketService {
         this.connected = true;
         this.subscriptions.clear();
         for (const [topic, handler] of this.listeners) this.attachSubscription(topic, handler);
-        console.log('🟢 [STOMP CONNECTED] Thành công kết nối WebSocket!');
         for (const listener of this.connectionListeners) listener(true);
 
         if (onConnectCallback) onConnectCallback();
@@ -53,7 +48,6 @@ class WebSocketService {
         this.connected = false;
         this.subscriptions.clear();
         for (const listener of this.connectionListeners) listener(false);
-        console.log('🟡 [STOMP DISCONNECTED] Kết nối WebSocket bị đóng');
       },
     });
 
@@ -100,7 +94,7 @@ class WebSocketService {
     return () => this.connectionListeners.delete(listener);
   }
 
-  sendMessage(conversationId, senderId, content, messageType = 'TEXT', replyToId = null) {
+  sendMessage(conversationId, content, messageType = 'TEXT', replyToId = null) {
     if (!this.client || !this.connected) {
       console.error('Không thể gửi tin: WebSocket chưa kết nối');
       return false;

@@ -31,7 +31,6 @@ export default function CallProvider({ children }) {
     setCall(null);
     if (!user || user.role === 'ROLE_ADMIN') return;
     const subscription = wsService.subscribe('/user/queue/calls', event => {
-      console.info('[CALL SIGNAL]', event?.type, event?.callId);
       engine.receive(event);
     });
     const off = wsService.onConnectionChange(connected => {

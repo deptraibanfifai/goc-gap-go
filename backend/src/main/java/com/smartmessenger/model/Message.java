@@ -47,6 +47,10 @@ public class Message {
     @Builder.Default
     private boolean deleted = false;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean forwarded = false;
+
     @Column(name = "read_at")
     private LocalDateTime readAt;
 

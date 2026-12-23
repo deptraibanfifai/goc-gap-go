@@ -63,3 +63,26 @@ test('cleanup from an older render preserves a replacement subscription', () => 
   old.unsubscribe(); assert.equal(service.listeners.size, 1); assert.equal(removed, 1);
   replacement.unsubscribe(); assert.equal(service.listeners.size, 0); assert.equal(removed, 2);
 });
+
+test('sending a message preserves content, type and reply without a client sender ID', () => {
+  const service = new wsService.constructor();
+  const published = [];
+  service.connected = true;
+  service.client = { publish: frame => published.push(frame) };
+
+  assert.equal(service.sendMessage(12, 'Chào bạn', 'TEXT', 7), true);
+  assert.equal(published[0].destination, '/app/chat.sendMessage');
+  assert.deepEqual(JSON.parse(published[0].body), {
+    conversationId: 12,
+    content: 'Chào bạn',
+    messageType: 'TEXT',
+    replyToId: 7,
+  });
+  service.sendMessage(12, 'Ảnh');
+  assert.equal(JSON.parse(published[1].body).messageType, 'TEXT');
+  assert.equal(JSON.parse(published[1].body).replyToId, null);
+
+  service.connected = false;
+  assert.equal(service.sendMessage(12, 'Chưa kết nối'), false);
+  assert.equal(published.length, 2);
+});

@@ -7,12 +7,18 @@ import api from '../services/api';
 import { backendResourceUrl } from '../services/backendConfig';
 import StatusNotes from './StatusNotes';
 import StoriesStrip from './StoriesStrip';
+import { parseAlbum } from '../utils/album';
 
 const preview = (message, me) => {
   if (!message) return 'Gửi lời chào đầu tiên';
   const prefix = message.senderId === me ? 'Bạn: ' : '';
+  if (message.messageType === 'AUDIO' && !message.deleted) return prefix + 'Tin nhắn thoại';
   if (message.deleted) return prefix + 'Tin nhắn đã thu hồi';
-  if (message.messageType === 'IMAGE') return prefix + 'Đã gửi một ảnh';
+  if (message.messageType === 'IMAGE') {
+    const album = message.albumPreview || parseAlbum(message.content);
+    if (album) return prefix + (album.caption || `Đã gửi ${album.images.length} ảnh`);
+    return prefix + 'Đã gửi một ảnh';
+  }
   if (message.messageType === 'FILE') return prefix + 'Đã gửi một tệp';
   if (/^\[sticker:[a-z-]+\]$/.test(message.content)) return prefix + 'Đã gửi một sticker';
   return prefix + message.content;

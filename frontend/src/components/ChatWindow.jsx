@@ -16,12 +16,24 @@ import api from '../services/api';
 import { backendResourceUrl } from '../services/backendConfig';
 import ThemePicker from './ThemePicker';
 import { getChatTheme } from '../utils/chatTheme';
-import { Send, Bot, Palette, Users, Info, Paperclip, Search, X, ChevronDown, ChevronRight, Image as ImageIcon, FileText, Pencil } from 'lucide-react';
+import { Send, Bot, Palette, Users, Info, Paperclip, Search, X, ChevronDown, ChevronRight, Image as ImageIcon, Images, FileText, Pencil } from 'lucide-react';
+import { parseAlbum } from '../utils/album';
+import { Music2, ListMusic } from 'lucide-react';
+import ShareMusicModal from './ShareMusicModal';
+import PlaylistModal from './PlaylistModal';
+import VoiceRecorderModal from './VoiceRecorderModal';
+import ForwardMessageModal from './ForwardMessageModal';
+import PinnedMessages from './PinnedMessages';
+import PollsModal from './PollsModal';
+import ReminderModal from './ReminderModal';
+import MuteConversationModal from './MuteConversationModal';
+import ReportModal from './ReportModal';
+import { Mic, Pin, BarChart3, CalendarClock, BellOff, Flag } from 'lucide-react';
 
 export default function ChatWindow({ onBack }) {
   const { user } = useAuth();
   const { startCall, calling } = useCall();
-  const { activeConversation, messages, loadingMessages, sendMessage, sendTyping, typingUsers, reactMessage, onlineUserIds, uploadFile, editMessage, deleteMessage, updateNickname, syncWallpaper } = useChat();
+  const { uploadVoice, mutedConversationIds, refreshMutedConversations, savedMessageIds, savedMessagesReady, savedMessagesError, setMessageSaved, activeConversation, messages, loadingMessages, sendMessage, sendTyping, typingUsers, reactMessage, onlineUserIds, uploadFile, postAlbum, editMessage, deleteMessage, updateNickname, syncWallpaper } = useChat();
   const [inputText, setInputText] = useState('');
   const [preflight, setPreflight] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
@@ -29,12 +41,54 @@ export default function ChatWindow({ onBack }) {
   const typingNotifier = useMemo(() => createTypingNotifier(typing => sendTyping(typing, activeConversation?.id)), [activeConversation?.id, sendTyping]);
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [showGroupSettings, setShowGroupSettings] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [playlistOpen, setPlaylistOpen] = useState(false);
+  const [playlistSeed, setPlaylistSeed] = useState('');
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [forwardTarget, setForwardTarget] = useState(null);
+  const [reportTarget, setReportTarget] = useState(null);
+  const [pollsOpen, setPollsOpen] = useState(false);
+  const [remindersOpen, setRemindersOpen] = useState(false);
+  const [muteOpen, setMuteOpen] = useState(false);
+  const [pins, setPins] = useState([]);
+  const [pinRevision, setPinRevision] = useState(0);
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinError, setPinError] = useState('');
+  useEffect(() => {
+    let active = true;
+    setPins([]);
+    setPinError('');
+    const id = activeConversation?.id;
+    if (!Number.isSafeInteger(id)) return;
+    const load = () => api.get(`/conversations/${id}/pins`).then(({ data }) => {
+      if (active) { setPins(data); setPinError(''); }
+    }).catch(() => { if (active) setPinError('Không tải được tin ghim.'); });
+    load();
+    const timer = setInterval(load, 15000);
+    return () => { active = false; clearInterval(timer); };
+  }, [activeConversation?.id, pinRevision]);
+  const togglePin = async (message, pinned) => {
+    setPinBusy(true);
+    try {
+      const path = `/conversations/${activeConversation.id}/pins/${message.id}`;
+      if (pinned) await api.put(path);
+      else await api.delete(path);
+      setPinRevision(value => value + 1);
+      setError('');
+    } catch (failure) { setError(failure.response?.data?.message || 'Không cập nhật được tin ghim.'); }
+    finally { setPinBusy(false); }
+  };
   const [search, setSearch] = useState('');
   const [searchResults, setSearchResults] = useState(null);
   const [infoOpen, setInfoOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sectionOpen, setSectionOpen] = useState({ settings: true, media: true });
   const [error, setError] = useState('');
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const [albumFiles, setAlbumFiles] = useState([]);
+  const [albumCaption, setAlbumCaption] = useState('');
+  const [albumPosting, setAlbumPosting] = useState(false);
+  const albumInputRef = useRef(null);
   const [friendStatus, setFriendStatus] = useState(null);
   const [friendChecking, setFriendChecking] = useState(false);
   const [nicknameOpen, setNicknameOpen] = useState(false);
@@ -91,6 +145,15 @@ export default function ChatWindow({ onBack }) {
     setPreflight(false);
     setReplyTo(null);
     setInputText('');
+    setMusicOpen(false);
+    setVoiceOpen(false);
+    setForwardTarget(null);
+    setReportTarget(null);
+    setPollsOpen(false);
+    setRemindersOpen(false);
+    setMuteOpen(false);
+    setPlaylistOpen(false);
+    setPlaylistSeed('');
     setNicknameOpen(false);
     setNicknameMemberId('');
     setNicknameDraft('');
@@ -125,6 +188,15 @@ export default function ChatWindow({ onBack }) {
   useEffect(() => {
     setWallpaperUrl(activeConversation?.wallpaperUrl || null);
   }, [activeConversation?.id, activeConversation?.wallpaperUrl]);
+
+  useEffect(() => {
+    setAlbumOpen(false);
+    setAlbumCaption('');
+    setAlbumFiles(current => {
+      current.forEach(item => URL.revokeObjectURL(item.url));
+      return [];
+    });
+  }, [activeConversation?.id]);
 
   if (!activeConversation) {
     return (
@@ -243,6 +315,61 @@ export default function ChatWindow({ onBack }) {
     event.target.value = '';
   };
 
+  const blocked = activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED';
+  const addAlbumPhotos = (event) => {
+    const picked = [...(event.target.files || [])];
+    event.target.value = '';
+    if (!picked.length) return;
+    let problem = '';
+    const accepted = [];
+    for (const file of picked) {
+      if (albumFiles.length + accepted.length >= 10) { problem = 'Tối đa 10 ảnh mỗi lần đăng.'; break; }
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+        problem = 'Mỗi ảnh phải là PNG, JPEG hoặc WebP, tối đa 8 MB.';
+        continue;
+      }
+      accepted.push({ file, url: URL.createObjectURL(file) });
+    }
+    if (accepted.length) {
+      setAlbumFiles(current => [...current, ...accepted].slice(0, 10));
+      setAlbumOpen(true);
+    }
+    setError(problem);
+  };
+  const removeAlbumFile = (index) => {
+    setAlbumFiles(current => {
+      const next = [...current];
+      const [removed] = next.splice(index, 1);
+      if (removed) URL.revokeObjectURL(removed.url);
+      return next;
+    });
+  };
+  const closeAlbum = () => {
+    albumFiles.forEach(item => URL.revokeObjectURL(item.url));
+    setAlbumFiles([]);
+    setAlbumCaption('');
+    setAlbumOpen(false);
+  };
+  const publishAlbum = async () => {
+    if (!albumFiles.length || albumPosting) return;
+    const files = albumFiles.map(item => item.file);
+    const caption = albumCaption;
+    const previews = albumFiles.map(item => item.url);
+    setAlbumFiles([]);
+    setAlbumCaption('');
+    setAlbumOpen(false);
+    setAlbumPosting(true);
+    try {
+      await postAlbum(files, caption);
+      setError('');
+    } catch (failure) {
+      setError(failure.response?.data?.message || 'Không đăng được ảnh.');
+    } finally {
+      previews.forEach(url => URL.revokeObjectURL(url));
+      setAlbumPosting(false);
+    }
+  };
+
   const handleWallpaper = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -291,6 +418,10 @@ export default function ChatWindow({ onBack }) {
           <button type="button" className="v2-icon v2-mobile-theme-toggle" onClick={toggleTheme} aria-label={darkTheme ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={darkTheme ? 'Giao diện sáng' : 'Giao diện tối'}>{darkTheme ? <Sun size={18} /> : <Moon size={18} />}</button>
         </div>
       </div>
+      <PinnedMessages messages={pins.filter(pin => !messages.some(message => message.id === pin.id && message.deleted))}
+        canManage={activeConversation.type !== 'GROUP' || activeConversation.ownerId === user?.id}
+        busy={pinBusy} onUnpin={message => togglePin(message, false)} />
+      {pinError && <p className="profile-hint px-4" role="status">{pinError}</p>}
       {preflight && <CallPreflight onClose={() => setPreflight(false)} />}
 
       {searchOpen && <form onSubmit={doSearch} className="chat-search flex gap-2 items-center px-4 py-3">
@@ -299,6 +430,7 @@ export default function ChatWindow({ onBack }) {
         <button type="submit" className="chat-search-submit">Tìm</button>
         <button type="button" onClick={closeSearch} className="chat-icon-button" aria-label="Đóng tìm kiếm"><X className="w-4 h-4" /></button>
       </form>}
+      {savedMessagesError && <p role="status" className="profile-hint px-4">{savedMessagesError}</p>}
       {error && <p role="alert" className="text-xs text-red-600 px-4 py-2">{error}</p>}
 
       {/* Messages List Area */}
@@ -324,6 +456,21 @@ export default function ChatWindow({ onBack }) {
               showSender={activeConversation.type === 'GROUP'}
               themeColor={themeColor}
               currentUserId={user?.id}
+              onForward={!msg.pending ? () => setForwardTarget(msg) : undefined}
+              onPin={!pinBusy && (activeConversation.type !== 'GROUP' || activeConversation.ownerId === user?.id)
+                ? pinned => togglePin(msg, pinned) : undefined}
+              pinned={pins.some(pin => pin.id === msg.id)}
+              onReport={msg.senderId && msg.senderId !== user?.id && msg.messageType !== 'AI'
+                ? () => setReportTarget({ messageId: msg.id, targetName: msg.senderName }) : undefined}
+              onAddMusic={activeConversation.type === 'GROUP' ? url => {
+                setPlaylistSeed(url);
+                setPlaylistOpen(true);
+              } : undefined}
+              saved={savedMessageIds?.has(msg.id) || false}
+              onSave={savedMessagesReady ? async saved => {
+                try { await setMessageSaved(msg.id, saved); }
+                catch (failure) { setError(failure.response?.data?.message || 'Không thể cập nhật tin đã lưu.'); }
+              } : undefined}
               senderDisplayName={memberName(msg.senderId, msg.senderName)}
               onReply={() => { setReplyTo(msg); setSearchOpen(false); }}
               onReact={async (emoji) => { try { await reactMessage(msg.id, emoji); } catch { setError('Không thể thả cảm xúc.'); } }}
@@ -340,12 +487,30 @@ export default function ChatWindow({ onBack }) {
           <p className="chat-friend-notice">{friendChecking ? 'Đang kiểm tra quan hệ bạn bè...' : 'Cần kết bạn để tiếp tục nhắn tin riêng.'} <Link to="/">Đến cộng đồng</Link></p>}
         <div className="chat-typing-slot" aria-live="polite" aria-atomic="true">{Object.keys(typingUsers).length > 0 && <div className="chat-typing"><span className="chat-typing-dots" aria-hidden="true"><i /><i /><i /></span><span>{Object.values(typingUsers).map(entry => entry.name).join(', ')} đang nhập...</span></div>}</div>
         {replyTo && <div className="chat-reply-draft"><span>Trả lời {replyTo.senderName}: {replyTo.deleted ? 'Tin nhắn đã xóa' : replyTo.messageType === 'TEXT' ? replyTo.content : 'Ảnh hoặc tệp'}</span><button type="button" onClick={() => setReplyTo(null)} aria-label="Bỏ trả lời"><X size={15} /></button></div>}
+        {albumOpen && <section className="chat-album-composer" aria-label="Đăng ảnh tức thì">
+          <header>
+            <strong>Đăng ảnh</strong>
+            <span>{albumFiles.length}/10</span>
+            <button type="button" onClick={closeAlbum} aria-label="Đóng đăng ảnh"><X size={16} /></button>
+          </header>
+          <div className="chat-album-composer-grid">
+            {albumFiles.map((item, index) => <figure key={item.url}><img src={item.url} alt="" /><button type="button" onClick={() => removeAlbumFile(index)} aria-label="Bỏ ảnh này"><X size={12} /></button></figure>)}
+            {albumFiles.length < 10 && <button type="button" className="chat-album-add" onClick={() => albumInputRef.current?.click()}>+</button>}
+          </div>
+          <textarea aria-label="Chú thích ảnh" maxLength={2000} rows={2} placeholder="Viết chú thích…" value={albumCaption} onChange={event => setAlbumCaption(event.target.value)} />
+          <button type="button" disabled={!albumFiles.length || albumPosting} onClick={publishAlbum}>{albumPosting ? 'Đang đăng…' : 'Đăng ngay'}</button>
+        </section>}
         <form onSubmit={handleSend} className="flex items-center space-x-2">
           <input ref={fileRef} type="file" className="hidden" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain" onChange={handleFile} />
+          <input ref={albumInputRef} type="file" className="hidden" accept="image/png,image/jpeg,image/webp" multiple onChange={addAlbumPhotos} />
           <div className="chat-compose-tools">
-            <button type="button" disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'}
+            <button type="button" disabled={blocked}
               className="chat-icon-button chat-attach-button" title="Gửi ảnh hoặc tệp" aria-label="Gửi ảnh hoặc tệp"
               onClick={() => fileRef.current?.click()}><Paperclip size={20} /></button>
+            <button type="button" disabled={blocked} className="chat-album-trigger" aria-expanded={albumOpen}
+              title="Đăng ảnh tức thì" aria-label="Đăng ảnh tức thì" onClick={() => { if (albumOpen) closeAlbum(); else albumInputRef.current?.click(); }}>
+              <Images size={20} />
+            </button>
             <EmojiPicker disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'} onSelect={emoji => {
               const input = inputRef.current;
               const start = input?.selectionStart ?? inputText.length;
@@ -353,6 +518,9 @@ export default function ChatWindow({ onBack }) {
               setInputText(text => text.slice(0, start) + emoji + text.slice(end));
               requestAnimationFrame(() => { input?.focus(); input?.setSelectionRange(start + emoji.length, start + emoji.length); });
             }} />
+            <button type="button" className="chat-tool-button" title="Gửi tin nhắn thoại" aria-label="Gửi tin nhắn thoại" disabled={blocked} onClick={() => setVoiceOpen(true)}><Mic size={20} /></button>
+            <button type="button" className="chat-music-button" title="Chia sẻ bài hát" aria-label="Chia sẻ bài hát"
+              disabled={blocked} onClick={() => setMusicOpen(true)}><Music2 size={20} /></button>
             <StickerPicker disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'} onSelect={sendSticker} />
             <button type="button" disabled={activeConversation.type === 'DIRECT' && friendStatus !== 'ACCEPTED'}
               className="chat-ai-mention-button" title="Nhắc AI trong cuộc trò chuyện" aria-label="Nhắc AI trong cuộc trò chuyện"
@@ -421,6 +589,12 @@ export default function ChatWindow({ onBack }) {
               <input ref={wallpaperRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={handleWallpaper} aria-label="Chọn ảnh nền cuộc trò chuyện" />
               <button type="button" onClick={() => wallpaperRef.current?.click()}><ImageIcon size={18} /> Đổi ảnh nền từ máy</button>
               {wallpaperUrl && <button type="button" onClick={removeWallpaper}><X size={18} /> Bỏ ảnh nền</button>}
+              <button type="button" disabled={!Number.isSafeInteger(activeConversation.id)} onClick={() => setMuteOpen(true)}><BellOff size={18} />{mutedConversationIds?.has(activeConversation.id) ? 'Đổi cài đặt thông báo (đang tắt)' : 'Tắt thông báo'}</button>
+              {activeConversation.type === 'DIRECT' && otherMember && <button type="button" onClick={() => setReportTarget({ targetUserId: otherMember.id, targetName: otherMember.fullName })}><Flag size={18} /> Báo cáo tài khoản</button>}
+              {activeConversation.type === 'GROUP' && <button type="button" onClick={() => setPollsOpen(true)}><BarChart3 size={18} /> Bình chọn của nhóm</button>}
+              {activeConversation.type === 'GROUP' && <button type="button" onClick={() => setRemindersOpen(true)}><CalendarClock size={18} /> Nhắc hẹn của nhóm</button>}
+              <button type="button" disabled={blocked} onClick={() => setMusicOpen(true)}><Music2 size={18} /> Chia sẻ bài hát</button>
+              {activeConversation.type === 'GROUP' && <button type="button" onClick={() => { setPlaylistSeed(''); setPlaylistOpen(true); }}><ListMusic size={18} /> Playlist của nhóm</button>}
               {activeConversation.type === 'GROUP' && <button type="button" onClick={() => setShowGroupSettings(true)}><Users size={18} /> Quản lý nhóm</button>}
             </div>}
           </div>
@@ -429,7 +603,11 @@ export default function ChatWindow({ onBack }) {
               Ảnh và tệp {sectionOpen.media ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             </button>
             {sectionOpen.media && <div className="chat-info-media">
-              {media.length ? media.map((m) => <div key={m.id} className="chat-media-item">{m.messageType === 'IMAGE' ? <ImageIcon size={17} /> : <FileText size={17} />}<span>{m.messageType === 'IMAGE' ? 'Ảnh' : 'Tệp'} · {m.senderName || 'Thành viên'}</span></div>) : <p>Chưa có ảnh hoặc tệp nào.</p>}
+              {media.length ? media.map((m) => {
+                const album = m.messageType === 'IMAGE' ? parseAlbum(m.content) : null;
+                const label = album ? `${album.images.length} ảnh` : m.messageType === 'IMAGE' ? 'Ảnh' : 'Tệp';
+                return <div key={m.id} className="chat-media-item">{m.messageType === 'IMAGE' ? <ImageIcon size={17} /> : <FileText size={17} />}<span>{label} · {album?.caption || m.senderName || 'Thành viên'}</span></div>;
+              }) : <p>Chưa có ảnh hoặc tệp nào.</p>}
             </div>}
           </div>
         </aside>
@@ -442,6 +620,24 @@ export default function ChatWindow({ onBack }) {
           onClose={() => setShowThemePicker(false)}
         />
       )}
+      {voiceOpen && <VoiceRecorderModal onClose={() => setVoiceOpen(false)} onSend={async file => {
+        try { await uploadVoice(file); }
+        catch (failure) { setError(failure.response?.data?.message || 'Không gửi được ghi âm.'); throw failure; }
+      }} />}
+      {forwardTarget && <ForwardMessageModal message={forwardTarget} onClose={() => setForwardTarget(null)} />}
+      {reportTarget && <ReportModal {...reportTarget} onClose={() => setReportTarget(null)} />}
+      {pollsOpen && <PollsModal key={activeConversation.id} conversation={activeConversation} onClose={() => setPollsOpen(false)} />}
+      {remindersOpen && <ReminderModal key={activeConversation.id} conversation={activeConversation} onClose={() => setRemindersOpen(false)} />}
+      {muteOpen && <MuteConversationModal conversation={activeConversation} onClose={() => setMuteOpen(false)} onChanged={refreshMutedConversations} />}
+      {musicOpen && <ShareMusicModal key={activeConversation.id}
+        onClose={() => setMusicOpen(false)} onSend={text => sendMessage(text)}
+        onOpenPlaylist={activeConversation.type === 'GROUP' ? () => {
+          setMusicOpen(false);
+          setPlaylistSeed('');
+          setPlaylistOpen(true);
+        } : undefined} />}
+      {playlistOpen && activeConversation.type === 'GROUP' && <PlaylistModal key={activeConversation.id}
+        conversation={activeConversation} initialUrl={playlistSeed} onClose={() => setPlaylistOpen(false)} />}
       {showGroupSettings && <GroupSettings onClose={() => setShowGroupSettings(false)} />}
     </main>
   );

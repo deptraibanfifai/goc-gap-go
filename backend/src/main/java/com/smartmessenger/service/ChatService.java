@@ -305,11 +305,18 @@ public class ChatService {
 
     @Transactional
     public ChatMessageDto saveAndBroadcastMessage(Long conversationId, Long senderId, String content, MessageType type, Long replyToId) {
+        return saveAndBroadcastMessage(conversationId, senderId, content, type, replyToId, false);
+    }
+
+    @Transactional
+    public ChatMessageDto saveAndBroadcastMessage(Long conversationId, Long senderId, String content, MessageType type, Long replyToId, boolean forwarded) {
         requireCanSend(conversationId, senderId);
         if (content == null || content.isBlank() || content.length() > 4000)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nội dung phải có 1–4000 ký tự");
-        if (type != MessageType.TEXT && type != MessageType.IMAGE && type != MessageType.FILE)
+        if (type != MessageType.TEXT && type != MessageType.IMAGE && type != MessageType.FILE && type != MessageType.AUDIO)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại tin nhắn không hợp lệ");
+        if (type == MessageType.AUDIO && !content.matches("/api/files/" + conversationId + "/[0-9a-f-]{36}\\.(webm|ogg|m4a)"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tin nhắn thoại không hợp lệ");
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new IllegalArgumentException("Conversation not found: " + conversationId));
 
@@ -328,6 +335,7 @@ public class ChatService {
                 .content(content)
                 .messageType(type != null ? type : MessageType.TEXT)
                 .replyTo(reply)
+                .forwarded(forwarded)
                 .build();
         message = messageRepository.save(message);
 
@@ -342,7 +350,7 @@ public class ChatService {
                     messagingTemplate.convertAndSendToUser(member.getUser().getUsername(), "/queue/chat-events", dto);
                 }
             }
-            if (type == MessageType.TEXT && AiMentionService.hasMention(content))
+            if (!forwarded && type == MessageType.TEXT && AiMentionService.hasMention(content))
                 events.publishEvent(new AiMentionRequested(conversationId, senderId, dto.getId(), content));
         });
 

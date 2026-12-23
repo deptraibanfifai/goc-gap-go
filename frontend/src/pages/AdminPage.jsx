@@ -6,6 +6,7 @@ import { backendResourceUrl } from '../services/backendConfig';
 import { useAuth } from '../context/AuthContext';
 import ModalDialog from '../components/ModalDialog';
 import './AdminGlass.css';
+import AdminReportsPanel from '../components/AdminReportsPanel';
 
 export default function AdminPage() {
   const { user, isAdmin, logout } = useAuth();
@@ -81,6 +82,7 @@ export default function AdminPage() {
         <button className={tab === 'overview' ? 'selected' : ''} onClick={() => setTab('overview')}><LayoutDashboard size={18}/>Tổng quan</button>
         <button className={tab === 'connections' ? 'selected' : ''} onClick={() => setTab('connections')}><Cable size={18}/>Kết nối<span className="nav-count">{monitor?.connectionCount || 0}</span></button>
         <button className={tab === 'users' ? 'selected' : ''} onClick={() => setTab('users')}><Users size={18}/>Người dùng<span className="nav-count">{totalUsers}</span></button>
+        <button className={tab === 'reports' ? 'selected' : ''} onClick={() => setTab('reports')}><Shield size={18}/>Báo cáo vi phạm</button>
         <button className={tab === 'logs' ? 'selected' : ''} onClick={() => setTab('logs')}><List size={18}/>Nhật ký</button>
       </nav>
       <div className="admin-sidebar-bottom"><span className="admin-status-dot"/> API quản trị sẵn sàng</div>
@@ -88,13 +90,13 @@ export default function AdminPage() {
 
     <main className="admin-main">
       <header className="admin-topbar">
-        <div className="admin-breadcrumb">Quản trị hệ thống <span>/</span> {{ overview: 'Tổng quan', users: 'Người dùng', connections: 'Kết nối', logs: 'Nhật ký' }[tab]}</div>
+        <div className="admin-breadcrumb">Quản trị hệ thống <span>/</span> {{ overview: 'Tổng quan', users: 'Người dùng', connections: 'Kết nối', logs: 'Nhật ký', reports: 'Báo cáo vi phạm' }[tab]}</div>
         <div className="admin-account"><span className="admin-avatar"><UserRound size={17}/></span><span>{user?.fullName || user?.username}</span><span className="admin-role">ADMIN</span><button className="admin-icon-button" title="Đăng xuất" onClick={() => { logout(); navigate('/login'); }}><LogOut size={17}/></button></div>
       </header>
 
       <div className="admin-content">
         <div className="admin-page-heading">
-          <div><p className="admin-eyebrow">BẢNG ĐIỀU KHIỂN</p><h1>{{ overview: 'Tổng quan hệ thống', users: 'Quản lý người dùng', connections: 'Kết nối realtime', logs: 'Nhật ký hoạt động' }[tab]}</h1><p className="admin-subtitle">{{ overview: 'Theo dõi tình trạng hoạt động và dữ liệu của Góc Gặp Gỡ.', users: 'Tra cứu và quản lý trạng thái tài khoản thành viên.', connections: 'Theo dõi các phiên WebSocket đang kết nối với backend.', logs: 'Các sự kiện được ghi nhận kể từ lần khởi động backend gần nhất.' }[tab]}</p></div>
+          <div><p className="admin-eyebrow">BẢNG ĐIỀU KHIỂN</p><h1>{{ overview: 'Tổng quan hệ thống', users: 'Quản lý người dùng', connections: 'Kết nối realtime', logs: 'Nhật ký hoạt động', reports: 'Báo cáo vi phạm' }[tab]}</h1><p className="admin-subtitle">{{ overview: 'Theo dõi tình trạng hoạt động và dữ liệu của Góc Gặp Gỡ.', users: 'Tra cứu và quản lý trạng thái tài khoản thành viên.', connections: 'Theo dõi các phiên WebSocket đang kết nối với backend.', logs: 'Các sự kiện được ghi nhận kể từ lần khởi động backend gần nhất.', reports: 'Xem và xử lý báo cáo do người dùng gửi.' }[tab]}</p></div>
           <button className="admin-refresh" onClick={loadData} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Làm mới</button>
         </div>
 
@@ -115,7 +117,7 @@ export default function AdminPage() {
             <section className="admin-panel admin-health-panel"><div className="panel-heading"><div><h2>Tình trạng dịch vụ</h2><p>Trạng thái truy cập API quản trị</p></div><span className="health-icon"><Shield size={20}/></span></div><div className="health-status"><span className="admin-status-dot"/><div><b>{error ? 'Cần kiểm tra kết nối' : 'Đang hoạt động'}</b><small>{error ? 'Không lấy được dữ liệu từ backend' : 'Đã kết nối với backend'}</small></div></div><div className="health-divider"/><div className="health-row"><span>Người dùng trực tuyến</span><b>{online}</b></div><div className="health-row"><span>Tổng cuộc trò chuyện</span><b>{stats?.totalConversations || 0}</b></div><button className="text-link" onClick={() => setTab('users')}>Mở quản lý người dùng <span>→</span></button></section>
           </div>
           <section className="admin-panel admin-recent-panel"><div className="panel-heading"><div><h2>Tài khoản gần đây</h2><p>Danh sách tài khoản mới nhất hiện có</p></div><button className="text-link" onClick={() => setTab('users')}>Xem tất cả <span>→</span></button></div><UsersTable users={users.slice(0, 5)} currentUserId={user?.id} onToggle={(target) => { setStatusError(''); setPendingUser(target); }}/></section>
-        </> : tab === 'users' ? <section className="admin-panel admin-users-panel">
+        </> : tab === 'reports' ? <AdminReportsPanel /> : tab === 'users' ? <section className="admin-panel admin-users-panel">
           <div className="panel-heading users-heading"><div><h2>Tài khoản thành viên</h2><p>{totalUsers} tài khoản · {online} đang trực tuyến · {stats?.bannedUsers || 0} bị khóa</p></div></div>
           <div className="users-toolbar"><label className="admin-search"><Search size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm tên hoặc tài khoản"/></label><select value={filter} onChange={(event) => setFilter(event.target.value)} aria-label="Lọc trạng thái"><option value="ALL">Tất cả trạng thái</option><option value="ACTIVE">Hoạt động</option><option value="BANNED">Bị khóa</option></select></div>
           {loading ? <div className="admin-empty">Đang tải danh sách…</div> : filteredUsers.length ? <UsersTable users={filteredUsers} currentUserId={user?.id} onToggle={(target) => { setStatusError(''); setPendingUser(target); }}/> : <div className="admin-empty">Không tìm thấy tài khoản phù hợp.</div>}

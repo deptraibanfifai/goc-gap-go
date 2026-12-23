@@ -1,0 +1,14 @@
+.admin-reports { display: grid; gap: 18px; color: var(--gg-ink); }
+.admin-reports button { min-height: 44px; padding: 10px 14px; border: 1px solid var(--gg-line); border-radius: 12px; background: var(--gg-strong); color: var(--gg-ink); }
+.admin-reports :is(select,textarea) { min-height: 44px; font-size: 16px; padding: 10px; border: 1px solid var(--gg-line); border-radius: 12px; background: var(--gg-strong); color: var(--gg-ink); max-width: 100%; }
+.admin-reports label { display: grid; gap: 8px; }
+.admin-reports-tools, .admin-reports nav { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.admin-report-list { display: grid; gap: 10px; padding: 0; list-style: none; }
+.admin-report-list button { display: grid; gap: 6px; text-align: left; width: 100%; overflow-wrap: anywhere; }
+.admin-report-list small { color: var(--gg-muted); }
+.admin-report-detail { display: grid; gap: 12px; border: 1px solid var(--gg-line); padding: 18px; border-radius: 16px; min-width: 0; }
+.admin-report-detail :is(p,blockquote) { overflow-wrap: anywhere; }
+.admin-report-detail blockquote, .admin-report-detail .report-text { white-space: pre-wrap; }
+.admin-report-detail blockquote { margin: 0; padding: 12px; background: var(--gg-strong); border-left: 3px solid var(--gg-accent); }
+.admin-reports [role=alert] { color: var(--gg-amber); }
+.admin-reports button:disabled { opacity: .5; cursor: default; }
